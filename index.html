@@ -193,7 +193,31 @@ function totalTroops(){return Object.values(S.troops).reduce((a,b)=>a+b,0)}
 function update(save=true){if(save)saveGame();document.getElementById('topRes').innerText=`🪙 ${S.gold} | 💎 ${S.gems} | ${S.weather}`;['Wood','Clay','Iron','Crop','Gold','Gems'].forEach(k=>{let el=document.getElementById('r'+k);if(el)el.innerText=S[k.toLowerCase()]});document.getElementById('hXp').innerText=S.xp;document.getElementById('heroLvl').innerText='Lvl '+S.lvl;document.getElementById('hAtk').innerText=12+S.lvl*2;document.getElementById('hDef').innerText=10+S.lvl*2;document.getElementById('hLead').innerText=8+S.lvl;document.getElementById('myCoord').innerText=S.myX+', '+S.myY;document.getElementById('villageCoord').innerText=S.myX+', '+S.myY;let ap=document.getElementById('armyPower');if(ap)ap.innerText=`⚡ Army Power: ${armyPower(S.troops)} | Total Troops: ${totalTroops()}`;}
 function renderWeather(){let wIcon=S.weather=='Rain'?'🌧️':S.weather=='Storm'?'⛈️':S.weather=='Snow'?'❄️':'☀️';let eff=S.weather=='Rain'?'+10% Farm Production':S.weather=='Storm'?'-20% Troop Speed':S.weather=='Snow'?'+20% Defense':'No effect';document.getElementById('weatherBox').innerHTML=`<b>${wIcon} Weather:</b> ${S.weather} - ${eff} <br><span class="small">Next change in <b style="color:#facc15">⏳ ${weatherLeft()}</b></span>`;document.getElementById('quest').innerText='Train 5 troops and collect resources.';}
 function renderTroops(){let h='';for(let k in units){let q=queues.find(x=>x.extra==k);let mini=q?`<span class="miniTimer">⏳ ${q.left}s</span>`:'';h+=`<div class="troopCard"><div class="troopIcon">${units[k].icon}</div><div class="troopInfo"><b>${k}</b> <span class="small">- ${units[k].desc}</span><div class="small">Owned: ${S.troops[k]} | ⚔️ ${units[k].atk} 🛡️ ${units[k].def} 💨 ${units[k].spd} 🎒 ${units[k].carry} | 🪙 ${units[k].cost} Gold</div><button class="btn" style="margin-top:8px" onclick="train('${k}')">➕ Train ${k} - ${getTime(units[k].time)}s ${mini}</button></div></div>`}document.getElementById('troops').innerHTML=h;}
-function show(id){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));document.getElementById(id).classList.add('active');document.querySelectorAll('.bottomNav button').forEach(b=>b.classList.remove('active'));let idx={home:0,auth:1,map:2,village:3,barracks:4,market:5,hero:6,craft:7,barter:8,reports:9,premium:10}[id];if(idx!==undefined)document.querySelectorAll('.bottomNav button')[idx].classList.add('active');if(id=='reports')renderReports();if(id=='market')renderMarket();if(id=='barracks')renderTroops();if(id=='home')renderWeather();window.scrollTo(0,0)}
+function show(id){
+  // --- GUARD: Kena login dulu ---
+  let sess = localStorage.getItem('WC_session');
+  let allowedWithoutLogin = ['home','auth'];
+  if(!sess && !allowedWithoutLogin.includes(id)){
+    document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+    document.getElementById('auth').classList.add('active');
+    document.querySelectorAll('.bottomNav button').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.bottomNav button')[1].classList.add('active');
+    setStatus('authStatus','Sila login / daftar dulu untuk main!');
+    window.scrollTo(0,0);
+    return;
+  }
+
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.querySelectorAll('.bottomNav button').forEach(b=>b.classList.remove('active'));
+  let idx={home:0,auth:1,map:2,village:3,barracks:4,market:5,hero:6,craft:7,barter:8,reports:9,premium:10}[id];
+  if(idx!==undefined)document.querySelectorAll('.bottomNav button')[idx].classList.add('active');
+  if(id=='reports')renderReports();
+  if(id=='market')renderMarket();
+  if(id=='barracks')renderTroops();
+  if(id=='home')renderWeather();
+  window.scrollTo(0,0)
+}.forEach(p=>p.classList.remove('active'));document.getElementById(id).classList.add('active');document.querySelectorAll('.bottomNav button').forEach(b=>b.classList.remove('active'));let idx={home:0,auth:1,map:2,village:3,barracks:4,market:5,hero:6,craft:7,barter:8,reports:9,premium:10}[id];if(idx!==undefined)document.querySelectorAll('.bottomNav button')[idx].classList.add('active');if(id=='reports')renderReports();if(id=='market')renderMarket();if(id=='barracks')renderTroops();if(id=='home')renderWeather();window.scrollTo(0,0)}
 function renderMarket(){let res=document.getElementById('mRes').value;let m=market[res];m.buys.sort((a,b)=>b.price-a.price);m.sells.sort((a,b)=>a.price-b.price);let lowestSell=m.sells.length?m.sells[0].price:null;let highestBuy=m.buys.length?m.buys[0].price:null;document.getElementById('sellPrice').innerText=highestBuy?highestBuy.toFixed(2)+' Gold':'-';document.getElementById('buyPrice').innerText=lowestSell?lowestSell.toFixed(2)+' Gold':'-';document.getElementById('lastPrice').innerText=m.last.toFixed(2)+' Gold';document.getElementById('lastPrice2').innerText=m.last.toFixed(2)+' Gold';document.getElementById('spread').innerText=(lowestSell&&highestBuy)?(lowestSell-highestBuy).toFixed(2)+' Gold':'-';document.getElementById('sellList').innerHTML=m.sells.length?m.sells.slice(0,5).reverse().map(o=>`<div class="orderRow sell ${o.mine?'mine':''}" onclick="usePrice(${o.price})"><span>🔴 ${o.amt} @ ${o.price.toFixed(2)}</span><span>${o.mine?'YOU':o.who}</span></div>`).join(''):'<div class="small">No sell orders yet.</div>';document.getElementById('buyList').innerHTML=m.buys.length?m.buys.slice(0,5).map(o=>`<div class="orderRow buy ${o.mine?'mine':''}" onclick="usePrice(${o.price})"><span>🟢 ${o.amt} @ ${o.price.toFixed(2)}</span><span>${o.mine?'YOU':o.who}</span></div>`).join(''):'<div class="small">No buy orders yet.</div>';let my=[];for(let r in market){market[r].buys.filter(o=>o.mine).forEach(o=>my.push({r,side:'Buy',...o}));market[r].sells.filter(o=>o.mine).forEach(o=>my.push({r,side:'Sell',...o}))}document.getElementById('myOrders').innerHTML=my.length?my.map(o=>`<div class="orderRow ${o.side=='Buy'?'buy':'sell'} mine"><span>${o.side} ${o.amt} ${o.r} @ ${o.price.toFixed(2)}</span><button style="background:#ef4444;color:#fff;border:0;border-radius:6px;padding:4px 8px" onclick="cancelOrder('${o.r}','${o.side}',${o.id})">Cancel</button></div>`).join(''):'<div class="small">You have no open orders.</div>';}
 function usePrice(p){document.getElementById('mPrice').value=p.toFixed(2)}
 function cancelOrder(res,side,id){let m=market[res];let key=side=='Buy'?'buys':'sells';let idx=m[key].findIndex(o=>o.id==id);if(idx<0)return;let o=m[key][idx];m[key].splice(idx,1);if(side=='Buy'){S.gold+=Math.floor(o.price*o.amt);setStatus('marketStatus','Buy order cancelled. Gold refunded.')}else{S[res.toLowerCase()]+=o.amt;setStatus('marketStatus','Sell order cancelled. Resource refunded.')}update();renderMarket();}
@@ -290,6 +314,10 @@ setInterval(()=>{let done=[];queues.forEach(q=>{q.left--;if(q.left<=0)done.push(
 setInterval(botTick,25000);
 buildMap();update(false);renderMini();renderMarket();renderWeather();updateBadge();
 if(unread>0)updateBadge();
+  // Kalau buka game belum login, terus tunjuk Login
+if(!localStorage.getItem('WC_session')){
+  show('auth');
+}
 </script>
 </body>
 </html>
