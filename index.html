@@ -80,6 +80,15 @@ input:focus,select:focus{border-color:#facc15}
 .armyPick label{font-size:12px;color:#cbd5e1}
 .battleBar{height:10px;background:#334155;border-radius:20px;overflow:hidden;display:flex;margin:8px 0}
 .battleBar>div{height:100%}
+.popupOverlay{position:fixed;inset:0;background:rgba(0,0,0,.6);backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;z-index:100;padding:20px}
+.popupOverlay.show{display:flex}
+.popupBox{background:#ffffff;color:#0f172a;width:100%;max-width:360px;border-radius:20px;padding:22px 20px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.4);animation:popIn .2s ease}
+@keyframes popIn{from{transform:scale(.9);opacity:0}to{transform:scale(1);opacity:1}}
+.popupIcon{font-size:42px;margin-bottom:8px}
+.popupBox h3{margin:0 0 8px;font-size:19px;color:#0f172a}
+.popupBox p{margin:0 0 16px;font-size:14px;color:#475569;line-height:1.5}
+.popupBtn{background:#facc15;color:#000;border:0;width:100%;padding:12px;border-radius:12px;font-weight:800;font-size:15px;cursor:pointer;box-shadow:0 3px 0 #a16207}
+.popupBtn:active{transform:translateY(2px);box-shadow:none}
 </style>
 </head>
 <body>
@@ -90,15 +99,15 @@ input:focus,select:focus{border-color:#facc15}
 <div class="card"><h3>📋 Latest Reports</h3><div id="homeReports" class="small">No reports yet. Attack or trade in Market to get a report.</div><button class="btn" style="margin-top:8px" onclick="show('reports')">📋 Open All Reports</button></div>
 </div>
 <div id="auth" class="page"><div class="card"><h2>🔑 Register / Login</h2>
-<p class="small" id="authWelcome">Belum login. Sila daftar atau login.</p>
-<input id="uname" placeholder="Username (min 3 huruf)" autocomplete="username">
-<input id="upass" type="password" placeholder="Password (min 4 huruf)" autocomplete="current-password">
+<p class="small" id="authWelcome">Not logged in. Please register or login.</p>
+<input id="uname" placeholder="Username (min 3 characters)" autocomplete="username">
+<input id="upass" type="password" placeholder="Password (min 4 characters)" autocomplete="current-password">
 <div class="deleteRow">
-<button class="btn" onclick="register()">📝 Daftar Akaun Baru</button>
+<button class="btn" onclick="register()">📝 Create New Account</button>
 <button class="btn btn2" onclick="login()">🔑 Login</button>
 </div>
 <button class="btn" style="background:#334155;color:#fff;margin-top:8px;display:none" id="logoutBtn" onclick="logout()">🚪 Logout</button>
-<p class="small">Akaun simpan dalam browser ni je (demo). Password disimpan sebagai hash.</p>
+<p class="small">Account is saved in this browser only (demo). Password is stored as a hash.</p>
 <div id="authStatus" class="statusLine"></div></div></div>
 <div id="map" class="page"><div class="card"><h2>🗺️ World Map - 100 x 100</h2><p class="small">World: <b>10,000 tiles</b> | Players: <b>1,000</b> | You: <b id="myCoord">50, 50</b> | Viewing: <b id="viewCoord">45,45 to 54,54</b></p>
 <div class="coordRow"><input id="jumpX" type="number" placeholder="X 0-99" value="50"><input id="jumpY" type="number" placeholder="Y 0-99" value="50"><button class="btn" style="flex:1" onclick="jumpTo()">📍 Jump</button></div>
@@ -157,24 +166,26 @@ input:focus,select:focus{border-color:#facc15}
 <button onclick="show('reports')">📋<span class="lbl">Reports</span><span id="reportBadge" class="notif">0</span></button>
 <button onclick="show('premium')">👑<span class="lbl">Premium</span></button>
 </nav>
+<div id="popupOverlay" class="popupOverlay" onclick="if(event.target==this)closePopup()">
+<div class="popupBox">
+<div class="popupIcon" id="popupIcon">🔑</div>
+<h3 id="popupTitle">Login Required</h3>
+<p id="popupMsg">Please login or register first to play!</p>
+<button class="popupBtn" onclick="closePopup()">OK, Got It</button>
+</div>
+</div>
 <script>
 const SAVE_BASE='World_Conflicts_save_v2';
-function getSaveKey(){
-  let u=localStorage.getItem('WC_session');
-  return SAVE_BASE+'_'+(u?u:'guest');
-}
+function getSaveKey(){let u=localStorage.getItem('WC_session');return SAVE_BASE+'_'+(u?u:'guest');}
 let S={wood:500,clay:500,iron:300,crop:400,gold:1000,gems:10,xp:0,lvl:1,troops:{Infantry:5,Archer:3,Cavalry:1,Siege:0},weather:"Clear",premium:false,myX:50,myY:50};
 let weatherEnds=Date.now()+21600000;
 let queues=[],selected=null,reports=[],unread=0,reportFilter='all',clearArmed=false,viewX=45,viewY=45,worldData={},orderId=1;
 let market={Wood:{last:1.12,buys:[],sells:[]},Clay:{last:1.05,buys:[],sells:[]},Iron:{last:1.85,buys:[],sells:[]},Crop:{last:0.95,buys:[],sells:[]}};
 let botNames=['Aria','Kael','Ryn','Zed','Mira','Drax','Luna','Orin','Vex','Nia','Taro','Sena','Kira','Juno','Pike','Wren'];
 let units={Infantry:{atk:10,def:12,spd:6,carry:20,cost:50,time:9,icon:'🛡️',desc:'Frontline tank'},Archer:{atk:14,def:6,spd:8,carry:15,cost:70,time:8,icon:'🏹',desc:'Long range'},Cavalry:{atk:18,def:10,spd:14,carry:30,cost:120,time:12,icon:'🐎',desc:'Fast charge'},Siege:{atk:30,def:8,spd:3,carry:5,cost:250,time:20,icon:'💣',desc:'Break walls'}};
-function defaultState(){
-  S={wood:500,clay:500,iron:300,crop:400,gold:1000,gems:10,xp:0,lvl:1,troops:{Infantry:5,Archer:3,Cavalry:1,Siege:0},weather:"Clear",premium:false,myX:50,myY:50};
-  weatherEnds=Date.now()+21600000;
-  queues=[];selected=null;reports=[];unread=0;reportFilter='all';clearArmed=false;viewX=45;viewY=45;worldData={};orderId=1;
-  market={Wood:{last:1.12,buys:[],sells:[]},Clay:{last:1.05,buys:[],sells:[]},Iron:{last:1.85,buys:[],sells:[]},Crop:{last:0.95,buys:[],sells:[]}};
-}
+function showPopup(msg,title,icon){document.getElementById('popupMsg').innerText=msg||'Please login or register first to play!';document.getElementById('popupTitle').innerText=title||'Login Required';document.getElementById('popupIcon').innerText=icon||'🔑';document.getElementById('popupOverlay').classList.add('show');}
+function closePopup(){document.getElementById('popupOverlay').classList.remove('show');}
+function defaultState(){S={wood:500,clay:500,iron:300,crop:400,gold:1000,gems:10,xp:0,lvl:1,troops:{Infantry:5,Archer:3,Cavalry:1,Siege:0},weather:"Clear",premium:false,myX:50,myY:50};weatherEnds=Date.now()+21600000;queues=[];selected=null;reports=[];unread=0;reportFilter='all';clearArmed=false;viewX=45;viewY=45;worldData={};orderId=1;market={Wood:{last:1.12,buys:[],sells:[]},Clay:{last:1.05,buys:[],sells:[]},Iron:{last:1.85,buys:[],sells:[]},Crop:{last:0.95,buys:[],sells:[]}};}
 function saveGame(){try{const data={S,weatherEnds,queues,reports,unread,worldData,market,orderId,viewX,viewY,owner:localStorage.getItem('WC_session')||'guest'};localStorage.setItem(getSaveKey(),JSON.stringify(data));}catch(e){}}
 function loadGame(){try{let raw=localStorage.getItem(getSaveKey());if(!raw)return false;let d=JSON.parse(raw);if(!d||typeof d!=='object')return false;if(d.S)Object.assign(S,d.S);if(d.S&&d.S.troops)S.troops={Infantry:5,Archer:3,Cavalry:1,Siege:0,...d.S.troops};if(d.weatherEnds)weatherEnds=d.weatherEnds;if(Array.isArray(d.queues))queues=d.queues;if(Array.isArray(d.reports))reports=d.reports;if(typeof d.unread==='number')unread=d.unread;if(d.worldData&&Object.keys(d.worldData).length)worldData=d.worldData;if(d.market)market=d.market;if(d.orderId)orderId=d.orderId;if(typeof d.viewX==='number')viewX=d.viewX;if(typeof d.viewY==='number')viewY=d.viewY;return true;}catch(e){return false}}
 function genWorld(){for(let i=0;i<1000;i++){let x=Math.floor(Math.random()*100),y=Math.floor(Math.random()*100);if(x==50&&y==50)continue;worldData[x+','+y]={type:'player',name:'Player'+(1000+i)}}for(let i=0;i<800;i++){let x=Math.floor(Math.random()*100),y=Math.floor(Math.random()*100);if(worldData[x+','+y])continue;let power=20+Math.floor(Math.random()*61);worldData[x+','+y]={type:'npc',power,loot:50+Math.floor(Math.random()*120)}}}
@@ -190,12 +201,12 @@ function totalTroops(){return Object.values(S.troops).reduce((a,b)=>a+b,0)}
 function update(save=true){if(save)saveGame();document.getElementById('topRes').innerText=`🪙 ${S.gold} | 💎 ${S.gems} | ${S.weather}`;['Wood','Clay','Iron','Crop','Gold','Gems'].forEach(k=>{let el=document.getElementById('r'+k);if(el)el.innerText=S[k.toLowerCase()]});document.getElementById('hXp').innerText=S.xp;document.getElementById('heroLvl').innerText='Lvl '+S.lvl;document.getElementById('hAtk').innerText=12+S.lvl*2;document.getElementById('hDef').innerText=10+S.lvl*2;document.getElementById('hLead').innerText=8+S.lvl;document.getElementById('myCoord').innerText=S.myX+', '+S.myY;document.getElementById('villageCoord').innerText=S.myX+', '+S.myY;let ap=document.getElementById('armyPower');if(ap)ap.innerText=`⚡ Army Power: ${armyPower(S.troops)} | Total Troops: ${totalTroops()}`;}
 function renderWeather(){let wIcon=S.weather=='Rain'?'🌧️':S.weather=='Storm'?'⛈️':S.weather=='Snow'?'❄️':'☀️';let eff=S.weather=='Rain'?'+10% Farm Production':S.weather=='Storm'?'-20% Troop Speed':S.weather=='Snow'?'+20% Defense':'No effect';document.getElementById('weatherBox').innerHTML=`<b>${wIcon} Weather:</b> ${S.weather} - ${eff} <br><span class="small">Next change in <b style="color:#facc15">⏳ ${weatherLeft()}</b></span>`;document.getElementById('quest').innerText='Train 5 troops and collect resources.';}
 function renderTroops(){let h='';for(let k in units){let q=queues.find(x=>x.extra==k);let mini=q?`<span class="miniTimer">⏳ ${q.left}s</span>`:'';h+=`<div class="troopCard"><div class="troopIcon">${units[k].icon}</div><div class="troopInfo"><b>${k}</b> <span class="small">- ${units[k].desc}</span><div class="small">Owned: ${S.troops[k]} | ⚔️ ${units[k].atk} 🛡️ ${units[k].def} 💨 ${units[k].spd} 🎒 ${units[k].carry} | 🪙 ${units[k].cost} Gold</div><button class="btn" style="margin-top:8px" onclick="train('${k}')">➕ Train ${k} - ${getTime(units[k].time)}s ${mini}</button></div></div>`}document.getElementById('troops').innerHTML=h;}
-function needLogin(){if(!localStorage.getItem('WC_session')){alert('Sila login / daftar dulu untuk main!');show('auth');return false;}return true;}
+function needLogin(){if(!localStorage.getItem('WC_session')){showPopup('Please login or register first to play!','Login Required','🔑');show('auth');return false;}return true;}
 function show(id){
   let sess=localStorage.getItem('WC_session');
   let allowed=['home','auth'];
   if(!sess && !allowed.includes(id)){
-    alert('Sila login / daftar dulu untuk main!');
+    showPopup('Please login or register first to play!','Login Required','🔑');
     id='auth';
   }
   document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
@@ -247,10 +258,10 @@ function switchToUser(n){
   minimapCache=null;
   buildMap();update();renderMini();renderMarket();renderWeather();updateBadge();
 }
-function register(){let n=document.getElementById('uname').value.trim();let p=document.getElementById('upass').value;if(n.length<3){setStatus('authStatus','Username kena min 3 huruf!');return;}if(p.length<4){setStatus('authStatus','Password kena min 4 huruf!');return;}let users=getUsers();if(users[n]){setStatus('authStatus','Username ni dah ada! Cuba Login atau guna username lain.');return;}users[n]={pass:hashPass(p),created:Date.now()};saveUsers(users);localStorage.setItem('World_Conflicts_user',n);localStorage.setItem('WC_session',n);setStatus('authStatus','Akaun berjaya dibuat! Selamat datang, '+n);updateAuthUI();switchToUser(n);show('village');}
-function login(){let n=document.getElementById('uname').value.trim();let p=document.getElementById('upass').value;if(!n||!p){setStatus('authStatus','Isi username & password dulu!');return;}let users=getUsers();if(!users[n]){setStatus('authStatus','Username tak jumpa! Sila Daftar dulu.');return;}if(users[n].pass!==hashPass(p)){setStatus('authStatus','Password salah! Cuba lagi.');return;}localStorage.setItem('World_Conflicts_user',n);localStorage.setItem('WC_session',n);setStatus('authStatus','Welcome back, '+n+'!');updateAuthUI();switchToUser(n);show('village');}
-function logout(){saveGame();localStorage.removeItem('WC_session');document.getElementById('uname').value='';document.getElementById('upass').value='';setStatus('authStatus','Dah logout. Sila login balik.');updateAuthUI();defaultState();if(!Object.keys(worldData).length)genWorld();seedMarket();buildMap();update(false);renderWeather();show('auth');}
-function updateAuthUI(){let sess=localStorage.getItem('WC_session');let w=document.getElementById('authWelcome');let lo=document.getElementById('logoutBtn');if(sess){if(w)w.innerText='Login sebagai: '+sess;if(lo)lo.style.display='block';}else{if(w)w.innerText='Belum login. Sila daftar atau login.';if(lo)lo.style.display='none';}}
+function register(){let n=document.getElementById('uname').value.trim();let p=document.getElementById('upass').value;if(n.length<3){setStatus('authStatus','Username must be at least 3 characters!');return;}if(p.length<4){setStatus('authStatus','Password must be at least 4 characters!');return;}let users=getUsers();if(users[n]){setStatus('authStatus','This username already exists! Please Login or use another username.');return;}users[n]={pass:hashPass(p),created:Date.now()};saveUsers(users);localStorage.setItem('World_Conflicts_user',n);localStorage.setItem('WC_session',n);setStatus('authStatus','Account created! Welcome, '+n);updateAuthUI();switchToUser(n);show('village');}
+function login(){let n=document.getElementById('uname').value.trim();let p=document.getElementById('upass').value;if(!n||!p){setStatus('authStatus','Please enter username & password!');return;}let users=getUsers();if(!users[n]){setStatus('authStatus','Username not found! Please Register first.');return;}if(users[n].pass!==hashPass(p)){setStatus('authStatus','Wrong password! Try again.');return;}localStorage.setItem('World_Conflicts_user',n);localStorage.setItem('WC_session',n);setStatus('authStatus','Welcome back, '+n+'!');updateAuthUI();switchToUser(n);show('village');}
+function logout(){saveGame();localStorage.removeItem('WC_session');document.getElementById('uname').value='';document.getElementById('upass').value='';setStatus('authStatus','Logged out. Please login again.');updateAuthUI();defaultState();if(!Object.keys(worldData).length)genWorld();seedMarket();buildMap();update(false);renderWeather();show('auth');}
+function updateAuthUI(){let sess=localStorage.getItem('WC_session');let w=document.getElementById('authWelcome');let lo=document.getElementById('logoutBtn');if(sess){if(w)w.innerText='Logged in as: '+sess;if(lo)lo.style.display='block';}else{if(w)w.innerText='Not logged in. Please register or login.';if(lo)lo.style.display='none';}}
 updateAuthUI();
 function barter(){if(!needLogin())return;let o=document.getElementById('bOffer').value;let w=document.getElementById('bWant').value;document.getElementById('barterLog').innerHTML+=`<br>Offer: ${o} for ${w} - Waiting for other player to confirm... [LOG SAVED]`}
 function buyPremium(){if(!needLogin())return;S.premium=true;document.getElementById('premStatus').innerText='Premium Active: +25% queue, Auto-Farm, Extra Market Slot, No Ads';update()}
@@ -262,7 +273,7 @@ function minimapJump(e){let r=e.currentTarget.getBoundingClientRect();let x=Math
 function fillAllTroops(){if(!needLogin())return;document.getElementById('sendInfantry').value=S.troops.Infantry;document.getElementById('sendArcher').value=S.troops.Archer;document.getElementById('sendCavalry').value=S.troops.Cavalry;document.getElementById('sendSiege').value=S.troops.Siege;updateBattlePreview();}
 function updateBattlePreview(){if(!selected)return;let data=worldData[selected.x+','+selected.y];if(!data||(!data.power&&data.type!=='player')){document.getElementById('battlePreview').innerHTML='';return}let army={Infantry:+document.getElementById('sendInfantry').value||0,Archer:+document.getElementById('sendArcher').value||0,Cavalry:+document.getElementById('sendCavalry').value||0,Siege:+document.getElementById('sendSiege').value||0};let myP=armyPower(army);let enemyP=data.type=='player'?60+Math.floor(Math.random()*40):data.power;let pct=Math.min(100,Math.floor(myP/Math.max(1,enemyP)*100));let winChance=Math.min(95,Math.max(5,Math.floor(myP/(myP+enemyP)*100)));document.getElementById('battlePreview').innerHTML=`<b>⚔️ Battle Preview:</b> Your Power ${myP} vs Enemy ${enemyP}<div class="battleBar"><div style="width:${pct}%;background:${myP>=enemyP?'#22c55e':'#ef4444'}"></div></div><div>Win Chance ~${winChance}% | Weather: ${S.weather}</div>`;selected._enemyPower=enemyP;selected._isPlayer=data.type=='player';}
 ['sendInfantry','sendArcher','sendCavalry','sendSiege'].forEach(id=>{document.getElementById(id).addEventListener('input',updateBattlePreview)});
-function attackSelected(){if(!needLogin())return;if(!selected)return;let army={Infantry:Math.max(0,+document.getElementById('sendInfantry').value||0),Archer:Math.max(0,+document.getElementById('sendArcher').value||0),Cavalry:Math.max(0,+document.getElementById('sendCavalry').value||0),Siege:Math.max(0,+document.getElementById('sendSiege').value||0)};let totalSent=Object.values(army).reduce((a,b)=>a+b,0);if(totalSent<=0){setStatus('mapStatus','Pilih sekurang-kurangnya 1 troop!');return}for(let k in army){if(army[k]>S.troops[k]){setStatus('mapStatus','Not enough '+k+'! You have '+S.troops[k]);return}}for(let k in army)S.troops[k]-=army[k];let dist=Math.abs(selected.x-S.myX)+Math.abs(selected.y-S.myY);let time=getTime(Math.floor(dist/2)+5);let enemyPower=selected._enemyPower||50;queues.push({name:'Army to '+selected.x+','+selected.y,total:time,left:time,type:'attack',target:selected.x+','+selected.y,army,armyPower:armyPower(army),enemyPower,isPlayer:!!selected._isPlayer});setStatus('mapStatus','Army sent! '+totalSent+' troops marching. Power '+armyPower(army));update();renderMini();renderTroops();updateBattlePreview();}
+function attackSelected(){if(!needLogin())return;if(!selected)return;let army={Infantry:Math.max(0,+document.getElementById('sendInfantry').value||0),Archer:Math.max(0,+document.getElementById('sendArcher').value||0),Cavalry:Math.max(0,+document.getElementById('sendCavalry').value||0),Siege:Math.max(0,+document.getElementById('sendSiege').value||0)};let totalSent=Object.values(army).reduce((a,b)=>a+b,0);if(totalSent<=0){setStatus('mapStatus','Please select at least 1 troop!');return}for(let k in army){if(army[k]>S.troops[k]){setStatus('mapStatus','Not enough '+k+'! You have '+S.troops[k]);return}}for(let k in army)S.troops[k]-=army[k];let dist=Math.abs(selected.x-S.myX)+Math.abs(selected.y-S.myY);let time=getTime(Math.floor(dist/2)+5);let enemyPower=selected._enemyPower||50;queues.push({name:'Army to '+selected.x+','+selected.y,total:time,left:time,type:'attack',target:selected.x+','+selected.y,army,armyPower:armyPower(army),enemyPower,isPlayer:!!selected._isPlayer});setStatus('mapStatus','Army sent! '+totalSent+' troops marching. Power '+armyPower(army));update();renderMini();renderTroops();updateBattlePreview();}
 let minimapCache=null;
 function buildMap(){let g=document.getElementById('mapGrid');document.getElementById('viewCoord').innerText=`${viewX},${viewY} to ${viewX+9},${viewY+9}`;let frag=document.createDocumentFragment();for(let dy=0;dy<10;dy++)for(let dx=0;dx<10;dx++){let x=viewX+dx,y=viewY+dy;let d=document.createElement('div');d.className='tile';if(x==S.myX&&y==S.myY){d.className+=' me';d.innerHTML='🏰'}else if(worldData[x+','+y]?.type=='player'){d.className+=' player';d.innerHTML='🏘️'}else if(worldData[x+','+y]?.type=='npc'){d.className+=' npc';d.innerHTML='⛺'}else{d.innerHTML=terrainFor(x,y)}if(selected&&selected.x==x&&selected.y==y)d.classList.add('selected');d.onclick=()=>{selected={x,y};document.querySelectorAll('.tile').forEach(t=>t.classList.remove('selected'));d.classList.add('selected');let dist=Math.abs(x-S.myX)+Math.abs(y-S.myY);let time=getTime(Math.floor(dist/2)+5);let info=document.getElementById('mapInfo');info.classList.add('show');let data=worldData[x+','+y];if(x==S.myX&&y==S.myY){document.getElementById('infoTitle').innerText='🏰 Your Village';document.getElementById('infoText').innerText=`Coord: ${x}, ${y} | This is your home.`;document.getElementById('infoBtn').style.display='none';document.getElementById('battlePreview').innerHTML=''}else if(data?.type=='player'){document.getElementById('infoTitle').innerText='🏘️ '+data.name;document.getElementById('infoText').innerText=`Coord: ${x}, ${y} | Distance: ${dist} | Travel: ${time}s | Player village - STRONGER!`;document.getElementById('infoBtn').style.display='block';updateBattlePreview()}else if(data?.type=='npc'){document.getElementById('infoTitle').innerText='⛺ NPC Camp';document.getElementById('infoText').innerText=`Coord: ${x}, ${y} | Distance: ${dist} | Travel: ${time}s | Enemy Power: ${data.power} | Loot: Gold + XP`;document.getElementById('infoBtn').style.display='block';updateBattlePreview()}else{document.getElementById('infoTitle').innerText='🌲 Empty Land';document.getElementById('infoText').innerText=`Coord: ${x}, ${y} | Distance: ${dist} | You can expand here later.`;document.getElementById('infoBtn').style.display='none';document.getElementById('battlePreview').innerHTML=''}};frag.appendChild(d)}g.innerHTML='';g.appendChild(frag);let mm=document.getElementById('minimap');if(!minimapCache){minimapCache=document.createDocumentFragment();Object.keys(worldData).slice(0,300).forEach(k=>{let [px,py]=k.split(',').map(Number);let dot=document.createElement('div');dot.className='minimapDot';dot.style.left=px+'%';dot.style.top=py+'%';minimapCache.appendChild(dot)});mm.innerHTML='';mm.appendChild(minimapCache);minimapCache=true;}let vp=mm.querySelector('.viewportBox');if(!vp){vp=document.createElement('div');vp.className='viewportBox';mm.appendChild(vp)}vp.style.left=viewX+'%';vp.style.top=viewY+'%';vp.style.width='10%';vp.style.height='10%';let me=mm.querySelector('.minimapMe');if(!me){me=document.createElement('div');me.className='minimapMe';mm.appendChild(me)}me.style.left=S.myX+'%';me.style.top=S.myY+'%';}
 setInterval(()=>{let done=[];queues.forEach(q=>{q.left--;if(q.left<=0)done.push(q)});queues=queues.filter(q=>q.left>0);if(done.length){done.forEach(finishTask);renderMini();}else if(queues.length){renderMini();}if(Date.now()>=weatherEnds){let w=['Clear','Rain','Storm','Snow'];S.weather=w[Math.floor(Math.random()*w.length)];weatherEnds=Date.now()+21600000;update(false);renderWeather();}},1000);
