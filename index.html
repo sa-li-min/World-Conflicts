@@ -6,7 +6,7 @@
 <title>WORLD CONFLICTS - Fixed</title>
 <style>
 *{box-sizing:border-box;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;-webkit-tap-highlight-color:transparent}
-body{margin:0;background:#0f172a;color:#fff;padding-bottom:84px;overflow-x:hidden;line-height:1.45}
+body{margin:0;background:#0f172a;color:#fff;padding-bottom:128px;overflow-x:hidden;line-height:1.45}
 header{background:rgba(30,41,59,.92);backdrop-filter:blur(10px);padding:13px 14px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:10;border:1px solid #334155}
 header b{color:#facc15;letter-spacing:.4px;font-size:15px}
 .page{display:none;padding:14px;max-width:900px;margin:auto;width:100%}
@@ -26,10 +26,9 @@ input:focus,select:focus{border-color:#facc15}
 .badge{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;background:#facc15;color:#000;padding:2px 6px;border-radius:20px;font-size:11px;font-weight:800}
 .miniTimer{display:inline-block;background:#020617;color:#facc15;border:1px solid #334155;padding:3px 8px;border-radius:20px;font-size:12px;font-weight:700;margin-left:6px}
 .headerTimer{font-size:12px;color:#facc15;font-weight:700}
-.bottomNav{position:fixed;bottom:0;left:0;right:0;background:#020617;border-top:1px solid #334155;display:flex;justify-content:space-around;padding:8px 2px calc(10px + env(safe-area-inset-bottom));z-index:20;overflow-x:auto;scrollbar-width:none}
-.bottomNav::-webkit-scrollbar{display:none}
-.bottomNav button{background:transparent;border:0;color:#94a3b8;font-size:20px;padding:6px 1px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;flex:1;min-width:44px;position:relative;flex-shrink:0}
-.bottomNav button span.lbl{font-size:8px;color:#94a3b8}
+.bottomNav{position:fixed;bottom:0;left:0;right:0;background:#020617;border-top:1px solid #334155;display:flex;flex-wrap:wrap;justify-content:center;padding:6px 2px calc(8px + env(safe-area-inset-bottom));z-index:20;overflow:hidden}
+.bottomNav button{background:transparent;border:0;color:#94a3b8;font-size:19px;padding:6px 0 4px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;flex:1 1 16%;min-width:0;max-width:16.66%;position:relative}
+.bottomNav button span.lbl{font-size:8px;color:#94a3b8;white-space:nowrap}
 .bottomNav button.active{color:#facc15}
 .bottomNav button.active span.lbl{color:#facc15}
 .bottomNav button .notif{position:absolute;top:0;right:50%;transform:translateX(14px);display:none}
