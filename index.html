@@ -15,11 +15,17 @@ AI NOTE - READ THIS FIRST BEFORE EDITING THIS FILE:
   Building page = Wood, Clay, Iron, Crop + Gold + Gems + Collect + Buildings + Premium.
   Barracks = Army + Hero. Blacksmith = Craft + Barter. Reports from Home only. Premium from Building only.
 - LANDING: id="landing" is FIRST page. Login / Create form inside Landing. No separate auth page.
+  Landing has NO bottom nav, NO gold/gems status in header.
+  Home Account shows Logout because player is already logged in.
 - OTHER: Keep single-file HTML. Keep save key v3. Keep building levels, NPC retaliation, locked battle preview power, minimap rebuild logic.
 -->
 <style>
 *{box-sizing:border-box;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:#0b1220;color:#fff;padding-bottom:116px;overflow-x:hidden;line-height:1.45}
+body.landing-mode .bottomNav{display:none}
+body.landing-mode{padding-bottom:20px}
+body.landing-mode #topRes{display:none}
+body.landing-mode #headerTimer{display:none}
 header{background:rgba(15,23,42,.92);backdrop-filter:blur(12px);padding:13px 14px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:10;border-bottom:1px solid #334155}
 header b{color:#facc15;letter-spacing:.4px;font-size:15px}
 .page{display:none;padding:14px;max-width:900px;margin:auto;width:100%;animation:pageIn .22s ease}
@@ -112,7 +118,6 @@ input:focus,select:focus{border-color:#facc15}
 .landingHero{text-align:center;padding:10px 0 4px}
 .landingHero .big{font-size:52px;line-height:1;animation:floatY 3s ease-in-out infinite}
 @keyframes floatY{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
-/* B - TOAST */
 #toastWrap{position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:200;display:flex;flex-direction:column;gap:8px;align-items:center;width:100%;max-width:420px;padding:0 14px;pointer-events:none}
 .toast{background:#020617;border:1px solid #facc15;color:#fff;padding:10px 14px;border-radius:12px;font-size:13px;font-weight:700;box-shadow:0 10px 30px rgba(0,0,0,.5);animation:toastIn .25s ease;text-align:center}
 @keyframes toastIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
@@ -149,7 +154,7 @@ input:focus,select:focus{border-color:#facc15}
 <div class="card"><h1>🏰 Build Your World</h1><p>Build, train, trade, conquer. Real-time multiplayer strategy.</p><p id="weatherBox"></p><button class="btn" onclick="show('building')">▶️ Go To Building</button><div class="small" style="margin-top:10px"><b>📖 Tutorial:</b> 1. Register 2. Collect resources in Building 3. Train troops in Barracks 4. Attack NPC Camp 5. Trade in Market</div></div>
 <div class="card"><h3>🎯 Daily Quest</h3><p id="quest"></p><button class="btn btn2" id="questBtn" onclick="completeQuest(this)">🎁 Claim +100 Gold, +50 XP</button></div>
 <div class="card"><h3>📋 Latest Reports <span id="reportBadgeHome" class="badge" style="display:none">0</span></h3><div id="homeReports" class="small">No reports yet. Attack or trade in Market to get a report.</div><button class="btn" style="margin-top:8px" onclick="show('reports')">📋 Open All Reports</button></div>
-<div class="card"><h3>🔑 Account</h3><button class="btn" style="background:#334155;color:#fff" onclick="show('landing')">🔑 Login / Create Account</button></div>
+<div class="card"><h3>🔑 Account</h3><div id="homeAccountBox"></div></div>
 </div>
 
 <div id="map" class="page"><div class="card"><h2>🗺️ World Map - 100 x 100</h2><p class="small">World: <b>10,000 tiles</b> | Players: <b>1,000</b> | You: <b id="myCoord">50, 50</b> | Viewing: <b id="viewCoord">45,45 to 54,54</b></p>
@@ -246,9 +251,7 @@ let market={Wood:{last:1.12,buys:[],sells:[]},Clay:{last:1.05,buys:[],sells:[]},
 let botNames=['Aria','Kael','Ryn','Zed','Mira','Drax','Luna','Orin','Vex','Nia','Taro','Sena','Kira','Juno','Pike','Wren'];
 let units={Infantry:{atk:10,def:12,spd:6,carry:20,cost:50,time:9,icon:'🛡️',desc:'Frontline tank'},Archer:{atk:14,def:6,spd:8,carry:15,cost:70,time:8,icon:'🏹',desc:'Long range'},Cavalry:{atk:18,def:10,spd:14,carry:30,cost:120,time:12,icon:'🐎',desc:'Fast charge'},Siege:{atk:30,def:8,spd:3,carry:5,cost:250,time:20,icon:'💣',desc:'Break walls'}};
 let BUILDINGS={townHall:{icon:'🏛️',name:'Town Hall',desc:'Village center. Upgrade first to unlock other upgrades.',baseWood:200,baseGold:100},barracks:{icon:'⚔️',name:'Barracks',desc:'Train faster, troops get stronger.',baseWood:150,baseGold:80},farm:{icon:'🌾',name:'Farm',desc:'Collect gives more Crop and Wood.',baseWood:120,baseGold:60},blacksmith:{icon:'🔨',name:'Blacksmith',desc:'Craft faster.',baseWood:140,baseGold:90},market:{icon:'🛒',name:'Market',desc:'Reduce market fee a little each level.',baseWood:130,baseGold:70}};
-// B - TOAST
 function showToast(msg){let w=document.getElementById('toastWrap');if(!w)return;let t=document.createElement('div');t.className='toast';t.innerText=msg;w.appendChild(t);setTimeout(()=>{t.classList.add('out');setTimeout(()=>t.remove(),320)},2600);}
-// A - setBtn consistent, saves orig once
 function setBtn(btn,text,holdMs){
   if(!btn) return;
   if(btn.dataset.orig===undefined) btn.dataset.orig=btn.innerHTML;
@@ -281,10 +284,21 @@ function renderBuildings(){let list=document.getElementById('buildingList');if(!
 function upgradeBuilding(key,btn){if(!needLogin())return;if(key!=='townHall'&&S.buildings.townHall<(S.buildings[key]||1)){setBtn(btn,'⬆️ Upgrade Town Hall first!',2500);return}let c=buildingCost(key);if(S.wood<c.wood||S.gold<c.gold){setBtn(btn,'❌ Not enough resources',2500);return}S.wood-=c.wood;S.gold-=c.gold;let total=getTime(c.time);queues.push({name:'Upgrade '+BUILDINGS[key].name+' to Lvl '+(S.buildings[key]+1),total,left:total,type:'building',extra:key});setBtn(btn,'⏳ '+BUILDINGS[key].name+' upgrading...',2500);showToast('⏳ '+BUILDINGS[key].name+' upgrading...');update();renderMini();}
 function renderTroops(){let h='';for(let k in units){let q=queues.find(x=>x.extra==k&&x.type=='train');let mini=q?`<span class="miniTimer">⏳ ${q.left}s</span>`:'';h+=`<div class="troopCard"><div class="troopIcon">${units[k].icon}</div><div class="troopInfo"><b>${k}</b> <span class="small">- ${units[k].desc}</span><div class="small">Owned: ${S.troops[k]} | ⚔️ ${units[k].atk} 🛡️ ${units[k].def} 💨 ${units[k].spd} 🎒 ${units[k].carry} | 🪙 ${units[k].cost} Gold</div><button class="btn" style="margin-top:8px" onclick="train('${k}',this)">➕ Train ${k} - ${getTime(units[k].time)}s ${mini}</button></div></div>`}document.getElementById('troops').innerHTML=h;}
 function needLogin(){if(!localStorage.getItem('WC_session')){showPopup('Please login or register first to play!','Login Required','🔑');show('landing');return false;}return true;}
+function renderHomeAccount(){
+  let sess=localStorage.getItem('WC_session');
+  let box=document.getElementById('homeAccountBox');
+  if(!box) return;
+  if(sess){
+    box.innerHTML=`<p class="small">Logged in as: <b style="color:#facc15">${sess}</b></p><button class="btn" style="background:#ef4444;color:#fff;box-shadow:0 3px 0 #991b1b" onclick="logout(this)">🚪 Logout</button>`;
+  }else{
+    box.innerHTML=`<button class="btn" style="background:#334155;color:#fff" onclick="show('landing')">🔑 Login / Create Account</button>`;
+  }
+}
 function show(id){
   let sess=localStorage.getItem('WC_session');
   let allowed=['landing','home'];
   if(!sess && !allowed.includes(id)){showPopup('Please login or register first to play!','Login Required','🔑');id='landing';}
+  document.body.classList.toggle('landing-mode', id==='landing');
   document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
   let el=document.getElementById(id); if(!el) return; el.classList.add('active');
   document.querySelectorAll('.bottomNav button').forEach(b=>b.classList.remove('active'));
@@ -294,7 +308,7 @@ function show(id){
   if(id=='reports')renderReports();
   if(id=='market')renderMarket();
   if(id=='barracks')renderTroops();
-  if(id=='home')renderWeather();
+  if(id=='home'){renderWeather();renderHomeAccount();}
   if(id=='building')renderBuildings();
   window.scrollTo(0,0);
 }
@@ -344,7 +358,6 @@ function finishTask(q){
  }
  if(S.xp>=100){S.lvl++;S.xp=0;}update();renderMini();}
 function respawnNPC(coord){if(worldData[coord])return;let power=20+Math.floor(Math.random()*61);worldData[coord]={type:'npc',power,loot:50+Math.floor(Math.random()*120)};minimapBuilt=false;buildMap();saveGame();}
-// A - Collect with live countdown
 let collectTimer=null;
 function updateCollectBtn(){
   let btn=document.getElementById('collectBtn'); if(!btn) return;
@@ -368,6 +381,7 @@ function updateAuthUI(){
   let lw=document.getElementById('landingWelcome');
   if(sess){ if(lo) lo.style.display='none'; if(li) li.style.display='block'; if(lw) lw.innerText='Welcome back, '+sess+'!'; }
   else { if(lo) lo.style.display='block'; if(li) li.style.display='none'; }
+  renderHomeAccount();
 }
 updateAuthUI();
 function barter(btn){if(!needLogin())return;let o=document.getElementById('bOffer').value;let w=document.getElementById('bWant').value;if(!o||!w){setBtn(btn,'❌ Enter offer and want',2500);return}setBtn(btn,'✅ Barter offer created',2500);showToast('✅ Barter offer created');document.getElementById('barterLog').innerHTML+=`<br>Offer: ${o} for ${w} - Waiting for other player to confirm... [LOG SAVED]`}
@@ -405,10 +419,8 @@ function doAttack(){
   resetTroopInputs();
   update(); renderMini(); renderTroops(); updateBattlePreview();
 }
-// A - MAP CACHE + MINIMAP CACHE
 let tileEls=[],minimapBuilt=false,minimapViewport=null,minimapMeEl=null;
 function selectTile(x,y,el){
-  // A FIX: reset enemy power every click, never reuse old tile power
   selected={x,y,_enemyPower:null,_isPlayer:false};
   document.querySelectorAll('.tile').forEach(t=>t.classList.remove('selected')); if(el) el.classList.add('selected');
   let dist=Math.abs(x-S.myX)+Math.abs(y-S.myY);let time=getTime(Math.floor(dist/2)+5);let info=document.getElementById('mapInfo');info.classList.add('show');let data=worldData[x+','+y];
@@ -433,7 +445,6 @@ function buildMap(){
    if(selected&&selected.x==x&&selected.y==y)cls+=' selected';
    d.className=cls; d.innerHTML=inner;
  }
- // Minimap: dots built once, only viewport + me move
  let mm=document.getElementById('minimap');
  if(!minimapBuilt){
    mm.innerHTML='';let frag=document.createDocumentFragment();
