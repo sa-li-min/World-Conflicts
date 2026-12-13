@@ -101,7 +101,7 @@ input:focus,select:focus{border-color:#facc15}
 </div>
 <button class="btn" style="background:#334155;color:#fff;margin-top:8px;display:none" id="logoutBtn" onclick="logout()">🚪 Logout</button>
 <p class="small">Akaun simpan dalam browser ni je (demo). Password disimpan sebagai hash, bukan plain text.</p>
-<div id="authStatus" class="statusLine"></div></div></div><input id="uname" placeholder="Username"><input id="upass" type="password" placeholder="Password"><button class="btn" onclick="register()">⚔️ Create Account & Play</button><p class="small">Demo only. Saved in your browser.</p><div id="authStatus" class="statusLine"></div></div></div>
+<div id="authStatus" class="statusLine"></div></div></div>
 
 <div id="map" class="page"><div class="card"><h2>🗺️ World Map - 100 x 100</h2><p class="small">World: <b>10,000 tiles</b> | Players: <b>1,000</b> | You: <b id="myCoord">50, 50</b> | Viewing: <b id="viewCoord">45,45 to 54,54</b></p>
 <div class="coordRow"><input id="jumpX" type="number" placeholder="X 0-99" value="50"><input id="jumpY" type="number" placeholder="Y 0-99" value="50"><button class="btn" style="flex:1" onclick="jumpTo()">📍 Jump</button></div>
@@ -525,7 +525,6 @@ function updateAuthUI(){
 }
 
 // Panggil sekali masa load
-updateAuthUI();localStorage.setItem('World_Conflicts_user',n);document.getElementById('villageName').innerText=n+"'s Village";document.getElementById('heroName').innerText=n;setStatus('authStatus','Welcome, '+n);show('village');update()}
 function barter(){let o=document.getElementById('bOffer').value;let w=document.getElementById('bWant').value;document.getElementById('barterLog').innerHTML+=`<br>Offer: ${o} for ${w} - Waiting for other player to confirm... [LOG SAVED]`}
 function buyPremium(){S.premium=true;document.getElementById('premStatus').innerText='Premium Active: +25% queue, Auto-Farm, Extra Market Slot, No Ads';update()}
 
