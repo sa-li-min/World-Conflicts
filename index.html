@@ -91,7 +91,17 @@ input:focus,select:focus{border-color:#facc15}
 <div class="card"><h3>📋 Latest Reports</h3><div id="homeReports" class="small">No reports yet. Attack or trade in Market to get a report.</div><button class="btn" style="margin-top:8px" onclick="show('reports')">📋 Open All Reports</button></div>
 </div>
 
-<div id="auth" class="page"><div class="card"><h2>🔑 Register / Login</h2><input id="uname" placeholder="Username"><input id="upass" type="password" placeholder="Password"><button class="btn" onclick="register()">⚔️ Create Account & Play</button><p class="small">Demo only. Saved in your browser.</p><div id="authStatus" class="statusLine"></div></div></div>
+<div id="auth" class="page"><div class="card"><h2>🔑 Register / Login</h2>
+<p class="small" id="authWelcome">Belum login. Sila daftar atau login.</p>
+<input id="uname" placeholder="Username (min 3 huruf)" autocomplete="username">
+<input id="upass" type="password" placeholder="Password (min 4 huruf)" autocomplete="current-password">
+<div class="deleteRow">
+<button class="btn" onclick="register()">📝 Daftar Akaun Baru</button>
+<button class="btn btn2" onclick="login()">🔑 Login</button>
+</div>
+<button class="btn" style="background:#334155;color:#fff;margin-top:8px;display:none" id="logoutBtn" onclick="logout()">🚪 Logout</button>
+<p class="small">Akaun simpan dalam browser ni je (demo). Password disimpan sebagai hash, bukan plain text.</p>
+<div id="authStatus" class="statusLine"></div></div></div><input id="uname" placeholder="Username"><input id="upass" type="password" placeholder="Password"><button class="btn" onclick="register()">⚔️ Create Account & Play</button><p class="small">Demo only. Saved in your browser.</p><div id="authStatus" class="statusLine"></div></div></div>
 
 <div id="map" class="page"><div class="card"><h2>🗺️ World Map - 100 x 100</h2><p class="small">World: <b>10,000 tiles</b> | Players: <b>1,000</b> | You: <b id="myCoord">50, 50</b> | Viewing: <b id="viewCoord">45,45 to 54,54</b></p>
 <div class="coordRow"><input id="jumpX" type="number" placeholder="X 0-99" value="50"><input id="jumpY" type="number" placeholder="Y 0-99" value="50"><button class="btn" style="flex:1" onclick="jumpTo()">📍 Jump</button></div>
@@ -454,7 +464,68 @@ function finishTask(q){
 }
 function collect(){let bonus=S.weather=='Rain'?1.1:1;S.wood+=Math.floor(100*bonus);S.clay+=80;S.iron+=50;S.crop+=Math.floor(100*bonus);S.gold+=50;setStatus('villageStatus','Resources collected!');update()}
 function completeQuest(){S.gold+=100;S.xp+=50;if(S.xp>=100){S.lvl++;S.xp=0}update();setStatus('questStatus','Quest Claimed! +100 Gold')}
-function register(){let n=document.getElementById('uname').value||'Player';localStorage.setItem('World_Conflicts_user',n);document.getElementById('villageName').innerText=n+"'s Village";document.getElementById('heroName').innerText=n;setStatus('authStatus','Welcome, '+n);show('village');update()}
+// --- AUTH BETUL: Username + Password ---
+function hashPass(str){
+  // hash simple untuk demo, bukan untuk production
+  let h=0; for(let i=0;i<str.length;i++){ h=(h*31 + str.charCodeAt(i)) >>> 0; }
+  return 'h'+h.toString(16);
+}
+function getUsers(){ try{ return JSON.parse(localStorage.getItem('WC_users')||'{}'); }catch(e){ return {}; } }
+function saveUsers(u){ localStorage.setItem('WC_users', JSON.stringify(u)); }
+
+function register(){
+  let n=document.getElementById('uname').value.trim();
+  let p=document.getElementById('upass').value;
+  if(n.length<3){ setStatus('authStatus','Username kena min 3 huruf!'); return; }
+  if(p.length<4){ setStatus('authStatus','Password kena min 4 huruf!'); return; }
+  let users=getUsers();
+  if(users[n]){ setStatus('authStatus','Username ni dah ada! Cuba Login atau guna username lain.'); return; }
+  users[n]={ pass: hashPass(p), created: Date.now() };
+  saveUsers(users);
+  localStorage.setItem('World_Conflicts_user', n);
+  localStorage.setItem('WC_session', n);
+  document.getElementById('villageName').innerText=n+"'s Village";
+  document.getElementById('heroName').innerText=n;
+  setStatus('authStatus','Akaun berjaya dibuat! Selamat datang, '+n);
+  updateAuthUI();
+  show('village'); update();
+}
+
+function login(){
+  let n=document.getElementById('uname').value.trim();
+  let p=document.getElementById('upass').value;
+  if(!n || !p){ setStatus('authStatus','Isi username & password dulu!'); return; }
+  let users=getUsers();
+  if(!users[n]){ setStatus('authStatus','Username tak jumpa! Sila Daftar dulu.'); return; }
+  if(users[n].pass !== hashPass(p)){ setStatus('authStatus','Password salah! Cuba lagi.'); return; }
+  localStorage.setItem('World_Conflicts_user', n);
+  localStorage.setItem('WC_session', n);
+  document.getElementById('villageName').innerText=n+"'s Village";
+  document.getElementById('heroName').innerText=n;
+  setStatus('authStatus','Welcome back, '+n+'!');
+  updateAuthUI();
+  show('village'); update();
+}
+
+function logout(){
+  localStorage.removeItem('WC_session');
+  document.getElementById('uname').value='';
+  document.getElementById('upass').value='';
+  setStatus('authStatus','Dah logout. Sila login balik.');
+  updateAuthUI();
+  show('auth');
+}
+
+function updateAuthUI(){
+  let sess=localStorage.getItem('WC_session');
+  let w=document.getElementById('authWelcome');
+  let lo=document.getElementById('logoutBtn');
+  if(sess){ if(w) w.innerText='Login sebagai: '+sess; if(lo) lo.style.display='block'; }
+  else { if(w) w.innerText='Belum login. Sila daftar atau login.'; if(lo) lo.style.display='none'; }
+}
+
+// Panggil sekali masa load
+updateAuthUI();localStorage.setItem('World_Conflicts_user',n);document.getElementById('villageName').innerText=n+"'s Village";document.getElementById('heroName').innerText=n;setStatus('authStatus','Welcome, '+n);show('village');update()}
 function barter(){let o=document.getElementById('bOffer').value;let w=document.getElementById('bWant').value;document.getElementById('barterLog').innerHTML+=`<br>Offer: ${o} for ${w} - Waiting for other player to confirm... [LOG SAVED]`}
 function buyPremium(){S.premium=true;document.getElementById('premStatus').innerText='Premium Active: +25% queue, Auto-Farm, Extra Market Slot, No Ads';update()}
 
