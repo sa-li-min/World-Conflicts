@@ -14,9 +14,10 @@ AI NOTE - READ THIS FIRST BEFORE EDITING THIS FILE:
 - UI STRUCTURE: NO More page. Bottom nav 6 tabs ONLY: Home, Map, Building, Army, Smith, Market.
   Building page = Wood, Clay, Iron, Crop + Gold + Gems + Collect + Buildings + Premium.
   Barracks = Army + Hero. Blacksmith = Craft + Barter. Reports from Home only. Premium from Building only.
-- LANDING: id="landing" is FIRST page. Login / Create form inside Landing. No separate auth page.
+- LANDING: id="landing" is FIRST page when NOT logged in. Login / Create form inside Landing. No separate auth page.
   Landing has NO bottom nav, NO gold/gems status in header.
   Home Account shows Logout because player is already logged in.
+- REFRESH RULE: If logged in, refresh must stay on same page. Save current page to WC_lastPage in show(). On load, restore it. Do NOT hardcode show('landing') for logged-in users.
 - OTHER: Keep single-file HTML. Keep save key v3. Keep building levels, NPC retaliation, locked battle preview power, minimap rebuild logic.
 -->
 <style>
@@ -298,6 +299,8 @@ function show(id){
   let sess=localStorage.getItem('WC_session');
   let allowed=['landing','home'];
   if(!sess && !allowed.includes(id)){showPopup('Please login or register first to play!','Login Required','🔑');id='landing';}
+  // FIX REFRESH: simpan page semasa, jangan hardcode landing
+  try{localStorage.setItem('WC_lastPage',id);}catch(e){}
   document.body.classList.toggle('landing-mode', id==='landing');
   document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
   let el=document.getElementById(id); if(!el) return; el.classList.add('active');
@@ -373,7 +376,7 @@ function saveUsers(u){localStorage.setItem('WC_users',JSON.stringify(u));}
 function switchToUser(n){defaultState();let ok=loadGame();if(!ok||!Object.keys(worldData).length)genWorld();seedMarket();document.getElementById('villageName').innerText=n+"'s Village";document.getElementById('heroName').innerText=n;minimapBuilt=false;buildMap();update();renderMini();renderMarket();renderWeather();updateBadge();updateCollectBtn();}
 function register(btn){let n=document.getElementById('uname').value.trim();let p=document.getElementById('upass').value;if(n.length<3){setBtn(btn,'❌ Username min 3 characters',2500);return;}if(p.length<4){setBtn(btn,'❌ Password min 4 characters',2500);return;}let users=getUsers();if(users[n]){setBtn(btn,'❌ Username already exists',2500);return;}users[n]={pass:hashPass(p),created:Date.now()};saveUsers(users);localStorage.setItem('World_Conflicts_user',n);localStorage.setItem('WC_session',n);setBtn(btn,'✅ Account created! Welcome, '+n,2500);updateAuthUI();switchToUser(n);show('building');}
 function login(btn){let n=document.getElementById('uname').value.trim();let p=document.getElementById('upass').value;if(!n||!p){setBtn(btn,'❌ Enter username & password',2500);return;}let users=getUsers();if(!users[n]){setBtn(btn,'❌ Username not found',2500);return;}if(users[n].pass!==hashPass(p)){setBtn(btn,'❌ Wrong password',2500);return;}localStorage.setItem('World_Conflicts_user',n);localStorage.setItem('WC_session',n);setBtn(btn,'✅ Welcome back, '+n+'!',2500);updateAuthUI();switchToUser(n);show('building');}
-function logout(btn){saveGame();localStorage.removeItem('WC_session');document.getElementById('uname').value='';document.getElementById('upass').value='';if(btn) setBtn(btn,'✅ Logged out',2500);updateAuthUI();defaultState();if(!Object.keys(worldData).length)genWorld();seedMarket();minimapBuilt=false;buildMap();update(false);renderWeather();show('landing');}
+function logout(btn){saveGame();localStorage.removeItem('WC_session');try{localStorage.setItem('WC_lastPage','landing');}catch(e){}document.getElementById('uname').value='';document.getElementById('upass').value='';if(btn) setBtn(btn,'✅ Logged out',2500);updateAuthUI();defaultState();if(!Object.keys(worldData).length)genWorld();seedMarket();minimapBuilt=false;buildMap();update(false);renderWeather();show('landing');}
 function updateAuthUI(){
   let sess=localStorage.getItem('WC_session');
   let w=document.getElementById('authWelcome'); if(w) w.innerText=sess?('Logged in as: '+sess):'Not logged in. Please register or login.';
@@ -461,7 +464,17 @@ setInterval(()=>{let done=[];queues.forEach(q=>{q.left--;if(q.left<=0)done.push(
 setInterval(botTick,25000);
 buildMap();update(false);renderMini();renderMarket();renderWeather();updateBadge();updateCollectBtn();
 if(unread>0)updateBadge();
-if(!localStorage.getItem('WC_session')){show('landing');}else{show('landing');}
+// FIX REFRESH: restore last page if logged in, else landing
+(function(){
+  let sess=localStorage.getItem('WC_session');
+  if(!sess){ show('landing'); return; }
+  let last='landing';
+  try{ last=localStorage.getItem('WC_lastPage')||'landing'; }catch(e){}
+  let valid=['landing','home','map','building','barracks','smith','market','reports','premium'];
+  if(!valid.includes(last)) last='home';
+  // Kalau last page landing tapi dah login, tunjuk landing Welcome Back, bukan terus tendang ke building
+  show(last);
+})();
 </script>
 </body>
 </html>
