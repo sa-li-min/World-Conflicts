@@ -27,7 +27,9 @@ AI NOTE - READ THIS FIRST BEFORE EDITING THIS FILE:
   Iron = for troops + craft. Clay = for buildings. Do NOT revert to Wood+Gold only.
 - BATCH TRAIN RULE: Each troop has qty input + -/+ + presets 1/5/10/MAX. Train N at once in ONE queue entry with count N.
   Cost = unit cost * N. MAX = min(floor(Gold/cost), floor(Iron/ironCost), floor(Crop/cropCost)). Finish adds N troops.
-- TODO LATER (DO NOT FORGET): Offline Market - orders that match while offline should auto settle on load.
+- OFFLINE MARKET RULE: On load, if offline >60s, simulate bot ticks for capped offline time (1 tick per 25s, max 120 ticks).
+  After each bot tick, try to match player's open limit orders vs bot orders. Matched Buy: give resource + refund price diff minus fee, create Market report.
+  Matched Sell: give Gold minus fee, create Market report. Remove/partially fill matched orders. Show trades in Welcome Back popup.
 - OTHER: Keep single-file HTML. Keep save key v3. Keep building levels, NPC retaliation, locked battle preview power, minimap rebuild logic.
 -->
 <style>
@@ -167,7 +169,7 @@ input:focus,select:focus{border-color:#facc15}
 <button class="btn" style="background:#334155;color:#fff;margin-top:8px" id="logoutBtn" onclick="logout(this)">🚪 Logout</button>
 </div>
 </div>
-<div class="card"><h3>📖 How To Play</h3><div class="small">1. Create Account<br>2. Resources grow automatically - Clay for buildings, Iron for troops, Crop feeds troops<br>3. Train troops in batches in Barracks<br>4. Attack NPC Camp on Map<br>5. Trade in Market</div></div>
+<div class="card"><h3>📖 How To Play</h3><div class="small">1. Create Account<br>2. Resources grow automatically - Clay for buildings, Iron for troops, Crop feeds troops<br>3. Train troops in batches in Barracks<br>4. Attack NPC Camp on Map<br>5. Trade in Market - limit orders keep working offline</div></div>
 </div>
 
 <div id="home" class="page">
@@ -232,7 +234,7 @@ input:focus,select:focus{border-color:#facc15}
 <div class="card"><h2>🤝 Player-to-Player Barter</h2><p class="small">Both players must confirm. Trade log prevents scams.</p><input id="bOffer" placeholder="Your Offer: e.g. 100 Wood"><input id="bWant" placeholder="You Want: e.g. 80 Iron"><button class="btn" id="barterBtn" onclick="barter(this)">🤝 Create Barter Offer</button><p id="barterLog"></p></div>
 </div>
 
-<div id="market" class="page"><div class="card"><h2>📈 Exchange Market</h2><p class="small">Buy / Sell with real order book. 5% fee on matched trades. 1 trade = 1 report.</p>
+<div id="market" class="page"><div class="card"><h2>📈 Exchange Market</h2><p class="small">Buy / Sell with real order book. 5% fee on matched trades. 1 trade = 1 report. Limit orders keep working while you are offline.</p>
 <select id="mRes" onchange="renderMarket()"><option>Wood</option><option>Clay</option><option>Iron</option><option>Crop</option></select>
 <div class="priceBox"><div><div class="small">🔴 Sell</div><b id="sellPrice" style="color:#f87171">-</b></div><div><div class="small">💛 Last</div><b id="lastPrice" style="color:#facc15">-</b></div><div><div class="small">🟢 Buy</div><b id="buyPrice" style="color:#22c55e">-</b></div></div>
 <div class="orderBook"><b>🔴 Sell Orders - Top 5</b><div class="small">High at top, low at bottom (near Last)</div><div id="sellList" style="margin-top:8px"></div><div style="text-align:center;padding:8px 0;border-top:1px dashed #334155;border-bottom:1px dashed #334155;margin:10px 0"><b>Last: <span id="lastPrice2">-</span></b><div class="small">Spread: <span id="spread">-</span></div></div><b>🟢 Buy Orders - Top 5</b><div id="buyList" style="margin-top:8px"></div></div>
@@ -314,7 +316,7 @@ function applyOfflineProgress(){
     if(cropAfter<0){ gain.crop=0; S.crop=Math.max(0,S.crop+gain.crop-upkeepTotal); } else { S.crop+=cropAfter; gain.crop=cropAfter; }
     S.wood+=gain.wood; S.clay+=gain.clay; S.iron+=gain.iron;
     touchLastSeen();
-    return {elapsedSec, capped, gain, upkeepTotal, finished:[]};
+    return {elapsedSec, capped, gain, upkeepTotal, finished:[], marketTrades:[]};
   }catch(e){ return null; }
 }
 function showToast(msg){let w=document.getElementById('toastWrap');if(!w)return;let t=document.createElement('div');t.className='toast';t.innerText=msg;w.appendChild(t);setTimeout(()=>{t.classList.add('out');setTimeout(()=>t.remove(),320)},2600);}
@@ -415,6 +417,73 @@ function buyNow(btn){if(!needLogin())return;let res=document.getElementById('mRe
 function sellNow(btn){if(!needLogin())return;let res=document.getElementById('mRes').value;let amt=+document.getElementById('mAmt').value;let m=market[res];if(!amt||amt<=0){setBtn(btn,'❌ Enter a valid amount',2500);return}if(!m.buys.length){setBtn(btn,'❌ No buy orders',2500);return}if(S[res.toLowerCase()]<amt){setBtn(btn,'❌ Not enough '+res,2500);return}let left=amt,totalRaw=0,sold=0;while(left>0&&m.buys.length){let buy=m.buys[0];let take=Math.min(left,buy.amt);totalRaw+=buy.price*take;sold+=take;left-=take;buy.amt-=take;m.last=buy.price;if(buy.amt<=0)m.buys.shift();}if(sold>0){let fee=marketFee(totalRaw);let gain=Math.floor(totalRaw)-fee;S[res.toLowerCase()]-=sold;S.gold+=gain;addMarketReport('Sell',res,sold,gain,fee,totalRaw/sold);document.getElementById('marketLog').innerText=`Sell Now: Sold ${sold} ${res} for ${gain} Gold (after ${fee} fee)`;setBtn(btn,'✅ Sold '+sold+' '+res,2500);showToast('✅ Sold '+sold+' '+res);}update();renderMarket();}
 function placeOrder(side,btn){if(!needLogin())return;let res=document.getElementById('mRes').value;let amt=+document.getElementById('mAmt').value;let price=+document.getElementById('mPrice').value;if(!amt||amt<=0||!price||price<=0){setBtn(btn,'❌ Enter amount and price',2500);return}let m=market[res];let key=res.toLowerCase();if(side=='buy'){let lockCost=Math.floor(price*amt);if(S.gold<lockCost){setBtn(btn,'❌ Not enough Gold',2500);return}S.gold-=lockCost;let left=amt,matched=0,matchedRaw=0;while(left>0&&m.sells.length&&m.sells[0].price<=price){let sell=m.sells[0];let take=Math.min(left,sell.amt);let tradePrice=sell.price;matched+=take;matchedRaw+=tradePrice*take;left-=take;sell.amt-=take;m.last=tradePrice;if(sell.amt<=0)m.sells.shift();}if(matched>0){let fee=marketFee(matchedRaw);let refund=Math.floor(price*matched)-Math.floor(matchedRaw)-fee;S.gold+=refund;S[key]+=matched;addMarketReport('Buy',res,matched,Math.floor(matchedRaw)+fee,fee,matchedRaw/matched);setBtn(btn,'✅ Matched! Bought '+matched+' '+res,2500);showToast('✅ Matched! Bought '+matched+' '+res);}else if(left>0){m.buys.push({id:orderId++,who:'YOU',amt:left,price,mine:true});setBtn(btn,'✅ Buy Order placed',2500);}}else{if(S[key]<amt){setBtn(btn,'❌ Not enough '+res,2500);return}S[key]-=amt;let left=amt,matched=0,matchedRaw=0;while(left>0&&m.buys.length&&m.buys[0].price>=price){let buy=m.buys[0];let take=Math.min(left,buy.amt);let tradePrice=buy.price;matched+=take;matchedRaw+=tradePrice*take;left-=take;buy.amt-=take;m.last=tradePrice;if(buy.amt<=0)m.buys.shift();}if(matched>0){let fee=marketFee(matchedRaw);let gain=Math.floor(matchedRaw)-fee;S.gold+=gain;addMarketReport('Sell',res,matched,gain,fee,matchedRaw/matched);setBtn(btn,'✅ Matched! Sold '+matched+' '+res,2500);showToast('✅ Matched! Sold '+matched+' '+res);}else if(left>0){m.sells.push({id:orderId++,who:'YOU',amt:left,price,mine:true});setBtn(btn,'✅ Sell Order placed',2500);}}update();renderMarket();}
 function botTick(){let ress=['Wood','Clay','Iron','Crop'];let res=ress[Math.floor(Math.random()*ress.length)];let m=market[res];if(m.buys.length+m.sells.length>=20)return;let side=Math.random()<0.5?'buy':'sell';let drift=(Math.random()-0.5)*0.06;let price=Math.max(0.5,+(m.last+drift+(side=='sell'?0.04:-0.04)).toFixed(2));let amt=[50,80,100,120,150][Math.floor(Math.random()*5)];let o={id:orderId++,who:botNames[Math.floor(Math.random()*botNames.length)],amt,price,mine:false};if(side=='buy')m.buys.push(o);else m.sells.push(o);saveGame();if(document.getElementById('market').classList.contains('active'))renderMarket();}
+// OFFLINE MARKET: simulate bot ticks + match player's limit orders
+function matchMyOrdersFor(res){
+  let m=market[res]; let key=res.toLowerCase(); let trades=[];
+  m.buys.sort((a,b)=>b.price-a.price); m.sells.sort((a,b)=>a.price-b.price);
+  // My Buy vs Bot Sell
+  let myBuys=m.buys.filter(o=>o.mine);
+  for(let my of myBuys){
+    while(my.amt>0){
+      let sell=m.sells.find(o=>!o.mine && o.price<=my.price);
+      if(!sell) break;
+      let take=Math.min(my.amt, sell.amt);
+      let tradePrice=sell.price; let raw=tradePrice*take; let fee=marketFee(raw);
+      let refund=Math.floor(my.price*take)-Math.floor(raw)-fee;
+      S.gold+=refund; S[key]+=take; m.last=tradePrice;
+      my.amt-=take; sell.amt-=take;
+      if(sell.amt<=0) m.sells=m.sells.filter(o=>o!==sell);
+      addMarketReport('Buy',res,take,Math.floor(raw)+fee,fee,tradePrice);
+      trades.push('🟢 Bought '+take+' '+res+' @ '+tradePrice.toFixed(2));
+    }
+  }
+  m.buys=m.buys.filter(o=>o.amt>0);
+  // My Sell vs Bot Buy
+  let mySells=m.sells.filter(o=>o.mine);
+  for(let my of mySells){
+    while(my.amt>0){
+      let buy=m.buys.find(o=>!o.mine && o.price>=my.price);
+      if(!buy) break;
+      let take=Math.min(my.amt, buy.amt);
+      let tradePrice=buy.price; let raw=tradePrice*take; let fee=marketFee(raw);
+      let gain=Math.floor(raw)-fee;
+      S.gold+=gain; m.last=tradePrice;
+      my.amt-=take; buy.amt-=take;
+      if(buy.amt<=0) m.buys=m.buys.filter(o=>o!==buy);
+      addMarketReport('Sell',res,take,gain,fee,tradePrice);
+      trades.push('🔴 Sold '+take+' '+res+' @ '+tradePrice.toFixed(2));
+    }
+  }
+  m.sells=m.sells.filter(o=>o.amt>0);
+  return trades;
+}
+function processOfflineMarket(capped){
+  if(!capped || capped<=0) return [];
+  let hasMy=false;
+  for(let r in market){ if(market[r].buys.some(o=>o.mine) || market[r].sells.some(o=>o.mine)) hasMy=true; }
+  if(!hasMy) return [];
+  let ticks=Math.min(120, Math.floor(capped/25));
+  let allTrades=[];
+  let ress=['Wood','Clay','Iron','Crop'];
+  for(let i=0;i<ticks;i++){
+    let res=ress[Math.floor(Math.random()*ress.length)];
+    let m=market[res];
+    let side=Math.random()<0.5?'buy':'sell';
+    let drift=(Math.random()-0.5)*0.08;
+    let price=Math.max(0.5,+(m.last+drift+(side=='sell'?0.04:-0.04)).toFixed(2));
+    let amt=[50,80,100,120,150][Math.floor(Math.random()*5)];
+    let o={id:orderId++,who:botNames[Math.floor(Math.random()*botNames.length)],amt,price,mine:false};
+    if(side=='buy') m.buys.push(o); else m.sells.push(o);
+    if(m.buys.length+m.sells.length>24){
+      if(side=='buy') m.sells.shift(); else m.buys.shift();
+    }
+    let t=matchMyOrdersFor(res);
+    allTrades.push(...t);
+  }
+  // Final sweep for all resources - in case bot order from before offline already matches
+  for(let r in market){ let t=matchMyOrdersFor(r); allTrades.push(...t); }
+  return allTrades;
+}
 function startTask(name,baseTime,type,extra,btn){if(!needLogin())return;let total=getTime(baseTime);if(type=='craft'){let isSword=name.includes('Sword');if(isSword){if(S.wood<50||S.iron<30){setBtn(btn,'❌ Need 50 Wood + 30 Iron',2500);return}S.wood-=50;S.iron-=30;}else{if(S.iron<20||S.clay<20){setBtn(btn,'❌ Need 20 Iron + 20 Clay',2500);return}S.iron-=20;S.clay-=20;}setBtn(btn,'⏳ '+name+'... '+total+'s',2500);}if(type=='hero'){setBtn(btn,'⏳ '+name+'... '+total+'s',2500);}queues.push({name,total,left:total,type,extra,btnId:btn?btn.id:null});update();renderMini();}
 function train(u,btn){if(!needLogin())return;let unit=units[u];let qty=trainQty[u]||1;qty=Math.max(1,Math.floor(qty));if(S.crop<=0){setBtn(btn,'❌ Troops hungry! Need Crop',2500);showToast('🌾 Troops hungry! Buy Crop in Market');return}let needGold=unit.cost*qty, needIron=unit.iron*qty, needCrop=unit.crop*qty;if(S.gold<needGold){setBtn(btn,'❌ Not enough Gold for '+qty+'x',2500);return}if(S.iron<needIron){setBtn(btn,'❌ Not enough Iron for '+qty+'x',2500);return}if(S.crop<needCrop){setBtn(btn,'❌ Not enough Crop for '+qty+'x',2500);return}S.gold-=needGold;S.iron-=needIron;S.crop-=needCrop;let total=getTime(unit.time);queues.push({name:'Train '+qty+'x '+u,total,left:total,type:'train',extra:u,count:qty});setBtn(btn,'⏳ Training '+qty+'x '+u+'... '+total+'s',2500);showToast('⏳ Training '+qty+'x '+u+'...');update();renderMini();renderTroops();}
 function renderMini(){let ht=document.getElementById('headerTimer');if(ht) ht.innerText=queues.length?`⏳ ${queues.length} active`:'';let el=document.getElementById('attackList');if(!el) return;let atks=queues.filter(q=>q.type=='attack');let incoming=queues.filter(q=>q.type=='incoming');el.innerHTML=[...incoming.map(q=>`<div class="attackItem danger"><span>🚨 ${q.name}</span><b style="color:#ef4444">⏳ ${q.left}s</b></div>`),...atks.map(q=>`<div class="attackItem"><span>⚔️ ${q.name} - Power ${q.armyPower||0} vs ${q.enemyPower||'?'}</span><b style="color:#facc15">⏳ ${q.left}s - ETA ${q.left}s</b></div>`)].join('');}
@@ -592,9 +661,12 @@ if(unread>0)updateBadge();
   let sess=localStorage.getItem('WC_session');
   if(!sess){ show('landing'); return; }
   let finishedNames=[];
+  let marketTrades=[];
   if(offlineResult && offlineResult.capped>0){
     finishedNames=processOfflineQueues(offlineResult.capped);
     offlineResult.finished=finishedNames;
+    marketTrades=processOfflineMarket(offlineResult.capped);
+    offlineResult.marketTrades=marketTrades;
     saveGame();
   }
   let last='landing';
@@ -602,7 +674,7 @@ if(unread>0)updateBadge();
   let valid=['landing','home','map','building','barracks','smith','market','reports','premium'];
   if(!valid.includes(last)) last='home';
   show(last);
-  update(false); renderMini(); renderTroops();
+  update(false); renderMini(); renderTroops(); renderMarket();
   if(offlineResult){
     setTimeout(()=>{
       let g=offlineResult.gain;
@@ -611,6 +683,15 @@ if(unread>0)updateBadge();
         msg+='\n\nFinished while you were away:\n✅ '+finishedNames.slice(0,8).join('\n✅ ');
         if(finishedNames.length>8) msg+='\n... and '+(finishedNames.length-8)+' more';
         msg+='\n\nCheck Reports for battle results.';
+      }
+      if(marketTrades.length){
+        msg+='\n\nMarket filled while offline:\n'+marketTrades.slice(0,8).join('\n');
+        if(marketTrades.length>8) msg+='\n... and '+(marketTrades.length-8)+' more trades';
+        msg+='\nCheck Reports for Market details.';
+      } else {
+        // Check if user had open orders that did not fill
+        let hasOpen=false; for(let r in market){ if(market[r].buys.some(o=>o.mine)||market[r].sells.some(o=>o.mine)) hasOpen=true; }
+        if(hasOpen) msg+='\n\nMarket: Your limit order is still open, price not reached yet.';
       }
       showPopup(msg,'🎁 Welcome Back!','🏰');
     },600);
