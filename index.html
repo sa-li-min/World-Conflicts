@@ -158,15 +158,25 @@ input:focus,select:focus{border-color:#facc15}
 <button onclick="show('premium')">👑<span class="lbl">Premium</span></button>
 </nav>
 <script>
-const SAVE_KEY='World_Conflicts_save_v2';
+const SAVE_BASE='World_Conflicts_save_v2';
+function getSaveKey(){
+  let u=localStorage.getItem('WC_session');
+  return SAVE_BASE+'_'+(u?u:'guest');
+}
 let S={wood:500,clay:500,iron:300,crop:400,gold:1000,gems:10,xp:0,lvl:1,troops:{Infantry:5,Archer:3,Cavalry:1,Siege:0},weather:"Clear",premium:false,myX:50,myY:50};
 let weatherEnds=Date.now()+21600000;
 let queues=[],selected=null,reports=[],unread=0,reportFilter='all',clearArmed=false,viewX=45,viewY=45,worldData={},orderId=1;
 let market={Wood:{last:1.12,buys:[],sells:[]},Clay:{last:1.05,buys:[],sells:[]},Iron:{last:1.85,buys:[],sells:[]},Crop:{last:0.95,buys:[],sells:[]}};
 let botNames=['Aria','Kael','Ryn','Zed','Mira','Drax','Luna','Orin','Vex','Nia','Taro','Sena','Kira','Juno','Pike','Wren'];
 let units={Infantry:{atk:10,def:12,spd:6,carry:20,cost:50,time:9,icon:'🛡️',desc:'Frontline tank'},Archer:{atk:14,def:6,spd:8,carry:15,cost:70,time:8,icon:'🏹',desc:'Long range'},Cavalry:{atk:18,def:10,spd:14,carry:30,cost:120,time:12,icon:'🐎',desc:'Fast charge'},Siege:{atk:30,def:8,spd:3,carry:5,cost:250,time:20,icon:'💣',desc:'Break walls'}};
-function saveGame(){try{const data={S,weatherEnds,queues,reports,unread,worldData,market,orderId,viewX,viewY};localStorage.setItem(SAVE_KEY,JSON.stringify(data));}catch(e){}}
-function loadGame(){try{let raw=localStorage.getItem(SAVE_KEY);if(!raw)return false;let d=JSON.parse(raw);if(!d||typeof d!=='object')return false;if(d.S)Object.assign(S,d.S);if(d.S&&d.S.troops)S.troops={...S.troops,...d.S.troops};if(d.weatherEnds)weatherEnds=d.weatherEnds;if(Array.isArray(d.queues))queues=d.queues;if(Array.isArray(d.reports))reports=d.reports;if(typeof d.unread==='number')unread=d.unread;if(d.worldData&&Object.keys(d.worldData).length)worldData=d.worldData;if(d.market)market=d.market;if(d.orderId)orderId=d.orderId;if(typeof d.viewX==='number')viewX=d.viewX;if(typeof d.viewY==='number')viewY=d.viewY;return true;}catch(e){return false}}
+function defaultState(){
+  S={wood:500,clay:500,iron:300,crop:400,gold:1000,gems:10,xp:0,lvl:1,troops:{Infantry:5,Archer:3,Cavalry:1,Siege:0},weather:"Clear",premium:false,myX:50,myY:50};
+  weatherEnds=Date.now()+21600000;
+  queues=[];selected=null;reports=[];unread=0;reportFilter='all';clearArmed=false;viewX=45;viewY=45;worldData={};orderId=1;
+  market={Wood:{last:1.12,buys:[],sells:[]},Clay:{last:1.05,buys:[],sells:[]},Iron:{last:1.85,buys:[],sells:[]},Crop:{last:0.95,buys:[],sells:[]}};
+}
+function saveGame(){try{const data={S,weatherEnds,queues,reports,unread,worldData,market,orderId,viewX,viewY,owner:localStorage.getItem('WC_session')||'guest'};localStorage.setItem(getSaveKey(),JSON.stringify(data));}catch(e){}}
+function loadGame(){try{let raw=localStorage.getItem(getSaveKey());if(!raw)return false;let d=JSON.parse(raw);if(!d||typeof d!=='object')return false;if(d.S)Object.assign(S,d.S);if(d.S&&d.S.troops)S.troops={Infantry:5,Archer:3,Cavalry:1,Siege:0,...d.S.troops};if(d.weatherEnds)weatherEnds=d.weatherEnds;if(Array.isArray(d.queues))queues=d.queues;if(Array.isArray(d.reports))reports=d.reports;if(typeof d.unread==='number')unread=d.unread;if(d.worldData&&Object.keys(d.worldData).length)worldData=d.worldData;if(d.market)market=d.market;if(d.orderId)orderId=d.orderId;if(typeof d.viewX==='number')viewX=d.viewX;if(typeof d.viewY==='number')viewY=d.viewY;return true;}catch(e){return false}}
 function genWorld(){for(let i=0;i<1000;i++){let x=Math.floor(Math.random()*100),y=Math.floor(Math.random()*100);if(x==50&&y==50)continue;worldData[x+','+y]={type:'player',name:'Player'+(1000+i)}}for(let i=0;i<800;i++){let x=Math.floor(Math.random()*100),y=Math.floor(Math.random()*100);if(worldData[x+','+y])continue;let power=20+Math.floor(Math.random()*61);worldData[x+','+y]={type:'npc',power,loot:50+Math.floor(Math.random()*120)}}}
 let hadSave=loadGame();
 if(!hadSave||!Object.keys(worldData).length)genWorld();
@@ -227,9 +237,19 @@ function completeQuest(){if(!needLogin())return;S.gold+=100;S.xp+=50;if(S.xp>=10
 function hashPass(str){let h=0;for(let i=0;i<str.length;i++){h=(h*31+str.charCodeAt(i))>>>0;}return 'h'+h.toString(16);}
 function getUsers(){try{return JSON.parse(localStorage.getItem('WC_users')||'{}');}catch(e){return {};}}
 function saveUsers(u){localStorage.setItem('WC_users',JSON.stringify(u));}
-function register(){let n=document.getElementById('uname').value.trim();let p=document.getElementById('upass').value;if(n.length<3){setStatus('authStatus','Username kena min 3 huruf!');return;}if(p.length<4){setStatus('authStatus','Password kena min 4 huruf!');return;}let users=getUsers();if(users[n]){setStatus('authStatus','Username ni dah ada! Cuba Login atau guna username lain.');return;}users[n]={pass:hashPass(p),created:Date.now()};saveUsers(users);localStorage.setItem('World_Conflicts_user',n);localStorage.setItem('WC_session',n);document.getElementById('villageName').innerText=n+"'s Village";document.getElementById('heroName').innerText=n;setStatus('authStatus','Akaun berjaya dibuat! Selamat datang, '+n);updateAuthUI();show('village');update();}
-function login(){let n=document.getElementById('uname').value.trim();let p=document.getElementById('upass').value;if(!n||!p){setStatus('authStatus','Isi username & password dulu!');return;}let users=getUsers();if(!users[n]){setStatus('authStatus','Username tak jumpa! Sila Daftar dulu.');return;}if(users[n].pass!==hashPass(p)){setStatus('authStatus','Password salah! Cuba lagi.');return;}localStorage.setItem('World_Conflicts_user',n);localStorage.setItem('WC_session',n);document.getElementById('villageName').innerText=n+"'s Village";document.getElementById('heroName').innerText=n;setStatus('authStatus','Welcome back, '+n+'!');updateAuthUI();show('village');update();}
-function logout(){localStorage.removeItem('WC_session');document.getElementById('uname').value='';document.getElementById('upass').value='';setStatus('authStatus','Dah logout. Sila login balik.');updateAuthUI();show('auth');}
+function switchToUser(n){
+  defaultState();
+  let ok=loadGame();
+  if(!ok||!Object.keys(worldData).length)genWorld();
+  seedMarket();
+  document.getElementById('villageName').innerText=n+"'s Village";
+  document.getElementById('heroName').innerText=n;
+  minimapCache=null;
+  buildMap();update();renderMini();renderMarket();renderWeather();updateBadge();
+}
+function register(){let n=document.getElementById('uname').value.trim();let p=document.getElementById('upass').value;if(n.length<3){setStatus('authStatus','Username kena min 3 huruf!');return;}if(p.length<4){setStatus('authStatus','Password kena min 4 huruf!');return;}let users=getUsers();if(users[n]){setStatus('authStatus','Username ni dah ada! Cuba Login atau guna username lain.');return;}users[n]={pass:hashPass(p),created:Date.now()};saveUsers(users);localStorage.setItem('World_Conflicts_user',n);localStorage.setItem('WC_session',n);setStatus('authStatus','Akaun berjaya dibuat! Selamat datang, '+n);updateAuthUI();switchToUser(n);show('village');}
+function login(){let n=document.getElementById('uname').value.trim();let p=document.getElementById('upass').value;if(!n||!p){setStatus('authStatus','Isi username & password dulu!');return;}let users=getUsers();if(!users[n]){setStatus('authStatus','Username tak jumpa! Sila Daftar dulu.');return;}if(users[n].pass!==hashPass(p)){setStatus('authStatus','Password salah! Cuba lagi.');return;}localStorage.setItem('World_Conflicts_user',n);localStorage.setItem('WC_session',n);setStatus('authStatus','Welcome back, '+n+'!');updateAuthUI();switchToUser(n);show('village');}
+function logout(){saveGame();localStorage.removeItem('WC_session');document.getElementById('uname').value='';document.getElementById('upass').value='';setStatus('authStatus','Dah logout. Sila login balik.');updateAuthUI();defaultState();if(!Object.keys(worldData).length)genWorld();seedMarket();buildMap();update(false);renderWeather();show('auth');}
 function updateAuthUI(){let sess=localStorage.getItem('WC_session');let w=document.getElementById('authWelcome');let lo=document.getElementById('logoutBtn');if(sess){if(w)w.innerText='Login sebagai: '+sess;if(lo)lo.style.display='block';}else{if(w)w.innerText='Belum login. Sila daftar atau login.';if(lo)lo.style.display='none';}}
 updateAuthUI();
 function barter(){if(!needLogin())return;let o=document.getElementById('bOffer').value;let w=document.getElementById('bWant').value;document.getElementById('barterLog').innerHTML+=`<br>Offer: ${o} for ${w} - Waiting for other player to confirm... [LOG SAVED]`}
