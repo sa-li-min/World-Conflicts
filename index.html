@@ -84,13 +84,11 @@ input:focus,select:focus{border-color:#facc15}
 </head>
 <body>
 <header><b>⚔️ World Conflicts</b><span><span id="topRes"></span> <span id="headerTimer" class="headerTimer"></span></span></header>
-
 <div id="home" class="page active">
 <div class="card"><h1>🏰 Build Your World</h1><p>Build, train, trade, conquer. Real-time multiplayer strategy.</p><p id="weatherBox"></p><button class="btn" onclick="show('auth')">▶️ Play Now - Register Free</button><div class="small" style="margin-top:10px"><b>📖 Tutorial:</b> 1. Register 2. Collect resources 3. Train troops 4. Attack NPC Camp 5. Trade in Market</div></div>
 <div class="card"><h3>🎯 Daily Quest</h3><p id="quest"></p><button class="btn btn2" onclick="completeQuest()">🎁 Claim +100 Gold, +50 XP</button><div id="questStatus" class="statusLine"></div></div>
 <div class="card"><h3>📋 Latest Reports</h3><div id="homeReports" class="small">No reports yet. Attack or trade in Market to get a report.</div><button class="btn" style="margin-top:8px" onclick="show('reports')">📋 Open All Reports</button></div>
 </div>
-
 <div id="auth" class="page"><div class="card"><h2>🔑 Register / Login</h2>
 <p class="small" id="authWelcome">Belum login. Sila daftar atau login.</p>
 <input id="uname" placeholder="Username (min 3 huruf)" autocomplete="username">
@@ -102,7 +100,6 @@ input:focus,select:focus{border-color:#facc15}
 <button class="btn" style="background:#334155;color:#fff;margin-top:8px;display:none" id="logoutBtn" onclick="logout()">🚪 Logout</button>
 <p class="small">Akaun simpan dalam browser ni je (demo). Password disimpan sebagai hash.</p>
 <div id="authStatus" class="statusLine"></div></div></div>
-
 <div id="map" class="page"><div class="card"><h2>🗺️ World Map - 100 x 100</h2><p class="small">World: <b>10,000 tiles</b> | Players: <b>1,000</b> | You: <b id="myCoord">50, 50</b> | Viewing: <b id="viewCoord">45,45 to 54,54</b></p>
 <div class="coordRow"><input id="jumpX" type="number" placeholder="X 0-99" value="50"><input id="jumpY" type="number" placeholder="Y 0-99" value="50"><button class="btn" style="flex:1" onclick="jumpTo()">📍 Jump</button></div>
 <div class="mapWrap"><div class="map" id="mapGrid"></div></div>
@@ -121,20 +118,16 @@ input:focus,select:focus{border-color:#facc15}
 <button class="btn" style="background:#334155;color:#fff;margin-top:6px" onclick="fillAllTroops()">⚡ Send All Troops</button>
 </div>
 <div id="mapStatus" class="statusLine"></div><div id="attackList"></div></div></div>
-
 <div id="reports" class="page"><div class="card"><h2>📋 Reports</h2><p class="small">Battle + Market only. Train / Craft no report. Tap report to read, tap 🗑️ to delete.</p>
 <div class="filterRow"><button id="fAll" class="active" onclick="setFilter('all')">All</button><button id="fBattle" onclick="setFilter('battle')">⚔️ Battle</button><button id="fMarket" onclick="setFilter('market')">🛒 Market</button></div>
 <button class="btn btn2" onclick="markAllRead()">✅ Mark All As Read</button>
 <div class="deleteRow"><button style="background:#334155;color:#fff" onclick="deleteRead()">🗑️ Delete Read</button><button id="clearBtn" style="background:#ef4444;color:#fff" onclick="clearAllReports()">🗑️ Clear All</button></div>
 <div id="reportsStatus" class="statusLine"></div>
 <div id="reportsList" style="margin-top:12px"></div><div id="reportDetail"></div></div></div>
-
 <div id="village" class="page"><div class="card"><h2>🏰 My Village - <span id="villageName">World Conflicts Prime</span> (<span id="villageCoord">50, 50</span>)</h2><div class="grid"><div>🪵 Wood: <b id="rWood">500</b></div><div>🧱 Clay: <b id="rClay">500</b></div><div>⛏️ Iron: <b id="rIron">300</b></div><div>🌾 Crop: <b id="rCrop">400</b></div><div>🪙 Gold: <b id="rGold">1000</b></div><div>💎 Gems: <b id="rGems">10</b></div></div><br><button class="btn" onclick="collect()">🌾 Collect Resources (+Weather Bonus)</button><br><br><div class="buildRow"><span class="buildIcon">🏛️</span><div style="flex:1"><b>Town Hall</b><div class="small">Upgrade your village center</div></div></div><button class="btn btn2" style="margin-top:10px" onclick="startTask('Upgrade Town Hall',20,'building')">🏛️ Upgrade Town Hall - 20s - 200 Wood, 100 Gold <span id="t-building"></span></button><div id="villageStatus" class="statusLine"></div></div>
 <div class="card"><h3>🏘️ Buildings</h3><div class="small">🏛️ Town Hall - Level 1<br>⚔️ Barracks - Train troops<br>🔨 Blacksmith - Craft equipment<br>🛒 Market - Trade resources<br>🌾 Farm - Produce Crop</div></div>
 </div>
-
 <div id="barracks" class="page"><div class="card"><h2>⚔️ Barracks - Train Troops</h2><p class="small">🛡️ Infantry - Frontline tank &nbsp; 🏹 Archer - Long range &nbsp; 🐎 Cavalry - Fast charge &nbsp; 💣 Siege - Break walls</p><p class="small" id="armyPower"></p><div id="troops"></div><div id="barracksStatus" class="statusLine"></div></div></div>
-
 <div id="market" class="page"><div class="card"><h2>📈 Exchange Market</h2><p class="small">Buy / Sell with real order book. 5% fee on matched trades. 1 trade = 1 report.</p>
 <select id="mRes" onchange="renderMarket()"><option>Wood</option><option>Clay</option><option>Iron</option><option>Crop</option></select>
 <div class="priceBox"><div><div class="small">🔴 Sell</div><b id="sellPrice" style="color:#f87171">-</b></div><div><div class="small">💛 Last</div><b id="lastPrice" style="color:#facc15">-</b></div><div><div class="small">🟢 Buy</div><b id="buyPrice" style="color:#22c55e">-</b></div></div>
@@ -147,15 +140,10 @@ input:focus,select:focus{border-color:#facc15}
 <p class="small">Buy = price you pay now. Sell = price you get now. Limit Order = queue, wait for your price. Tap price in Order Book to use it.</p>
 <div><b>My Orders</b><div id="myOrders" style="margin-top:6px"></div></div>
 <p id="marketLog" class="small"></p><div id="marketStatus" class="statusLine"></div></div></div>
-
 <div id="hero" class="page"><div class="card"><h2>🦸 Hero - <span id="heroName">Kael</span> <span class="badge" id="heroLvl">Lvl 1</span></h2><div style="font-size:48px">🦸‍♂️</div><p>⚔️ Attack: <b id="hAtk">12</b> | 🛡️ Defense: <b id="hDef">10</b> | 👑 Leadership: <b id="hLead">8</b></p><p>⭐ XP: <b id="hXp">0</b> / 100 | 🗡️ Equipment: <b id="hEq">Iron Sword (+3 Attack)</b></p><button class="btn" onclick="startTask('Hero Training',10,'hero')">🏋️ Train Hero - 10s - +20 XP <span id="t-hero"></span></button><div id="heroStatus" class="statusLine"></div></div></div>
-
 <div id="craft" class="page"><div class="card"><h2>🔨 Blacksmith - Level 2</h2><p>Recipes unlock by Blacksmith level. Uses Wood, Iron, Leather, Crystal.</p><button class="btn" onclick="startTask('Craft Iron Sword',15,'craft')">🗡️ Craft Iron Sword - 15s <span id="t-craft1"></span></button><br><br><button class="btn btn2" onclick="startTask('Craft Leather Armor',12,'craft')">🦺 Craft Leather Armor - 12s <span id="t-craft2"></span></button><p id="craftLog"></p></div></div>
-
 <div id="barter" class="page"><div class="card"><h2>🤝 Player-to-Player Barter</h2><p class="small">Both players must confirm. Trade log prevents scams.</p><input id="bOffer" placeholder="Your Offer: e.g. 100 Wood"><input id="bWant" placeholder="You Want: e.g. 80 Iron"><button class="btn" onclick="barter()">🤝 Create Barter Offer</button><p id="barterLog"></p></div></div>
-
 <div id="premium" class="page"><div class="card"><h2>👑 Premium - QoL Only, NOT Pay-to-Win</h2><p>✅ +25% Building Queue<br>✅ Auto-Farm<br>✅ Extra Market Slot<br>✅ No Ads<br>❌ No OP troops, no extra stats</p><button class="btn" onclick="buyPremium()">👑 Activate Premium (Demo)</button><p id="premStatus"></p></div></div>
-
 <nav class="bottomNav" id="bottomNav">
 <button onclick="show('home')" class="active">🏠<span class="lbl">Home</span></button>
 <button onclick="show('auth')">🔑<span class="lbl">Login</span></button>
@@ -169,7 +157,6 @@ input:focus,select:focus{border-color:#facc15}
 <button onclick="show('reports')">📋<span class="lbl">Reports</span><span id="reportBadge" class="notif">0</span></button>
 <button onclick="show('premium')">👑<span class="lbl">Premium</span></button>
 </nav>
-
 <script>
 const SAVE_KEY='World_Conflicts_save_v2';
 let S={wood:500,clay:500,iron:300,crop:400,gold:1000,gems:10,xp:0,lvl:1,troops:{Infantry:5,Archer:3,Cavalry:1,Siege:0},weather:"Clear",premium:false,myX:50,myY:50};
@@ -194,19 +181,12 @@ function update(save=true){if(save)saveGame();document.getElementById('topRes').
 function renderWeather(){let wIcon=S.weather=='Rain'?'🌧️':S.weather=='Storm'?'⛈️':S.weather=='Snow'?'❄️':'☀️';let eff=S.weather=='Rain'?'+10% Farm Production':S.weather=='Storm'?'-20% Troop Speed':S.weather=='Snow'?'+20% Defense':'No effect';document.getElementById('weatherBox').innerHTML=`<b>${wIcon} Weather:</b> ${S.weather} - ${eff} <br><span class="small">Next change in <b style="color:#facc15">⏳ ${weatherLeft()}</b></span>`;document.getElementById('quest').innerText='Train 5 troops and collect resources.';}
 function renderTroops(){let h='';for(let k in units){let q=queues.find(x=>x.extra==k);let mini=q?`<span class="miniTimer">⏳ ${q.left}s</span>`:'';h+=`<div class="troopCard"><div class="troopIcon">${units[k].icon}</div><div class="troopInfo"><b>${k}</b> <span class="small">- ${units[k].desc}</span><div class="small">Owned: ${S.troops[k]} | ⚔️ ${units[k].atk} 🛡️ ${units[k].def} 💨 ${units[k].spd} 🎒 ${units[k].carry} | 🪙 ${units[k].cost} Gold</div><button class="btn" style="margin-top:8px" onclick="train('${k}')">➕ Train ${k} - ${getTime(units[k].time)}s ${mini}</button></div></div>`}document.getElementById('troops').innerHTML=h;}
 function show(id){
-  // --- GUARD: Kena login dulu ---
-  let sess = localStorage.getItem('WC_session');
-  let allowedWithoutLogin = ['home','auth'];
-  if(!sess && !allowedWithoutLogin.includes(id)){
-    document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
-    document.getElementById('auth').classList.add('active');
-    document.querySelectorAll('.bottomNav button').forEach(b=>b.classList.remove('active'));
-    document.querySelectorAll('.bottomNav button')[1].classList.add('active');
-    setStatus('authStatus','Sila login / daftar dulu untuk main!');
-    window.scrollTo(0,0);
-    return;
+  let sess=localStorage.getItem('WC_session');
+  let allowed=['home','auth'];
+  if(!sess && !allowed.includes(id)){
+    alert('Sila login / daftar dulu untuk main!');
+    id='auth';
   }
-
   document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
   document.getElementById(id).classList.add('active');
   document.querySelectorAll('.bottomNav button').forEach(b=>b.classList.remove('active'));
@@ -216,7 +196,7 @@ function show(id){
   if(id=='market')renderMarket();
   if(id=='barracks')renderTroops();
   if(id=='home')renderWeather();
-  window.scrollTo(0,0)
+  window.scrollTo(0,0);
 }
 function renderMarket(){let res=document.getElementById('mRes').value;let m=market[res];m.buys.sort((a,b)=>b.price-a.price);m.sells.sort((a,b)=>a.price-b.price);let lowestSell=m.sells.length?m.sells[0].price:null;let highestBuy=m.buys.length?m.buys[0].price:null;document.getElementById('sellPrice').innerText=highestBuy?highestBuy.toFixed(2)+' Gold':'-';document.getElementById('buyPrice').innerText=lowestSell?lowestSell.toFixed(2)+' Gold':'-';document.getElementById('lastPrice').innerText=m.last.toFixed(2)+' Gold';document.getElementById('lastPrice2').innerText=m.last.toFixed(2)+' Gold';document.getElementById('spread').innerText=(lowestSell&&highestBuy)?(lowestSell-highestBuy).toFixed(2)+' Gold':'-';document.getElementById('sellList').innerHTML=m.sells.length?m.sells.slice(0,5).reverse().map(o=>`<div class="orderRow sell ${o.mine?'mine':''}" onclick="usePrice(${o.price})"><span>🔴 ${o.amt} @ ${o.price.toFixed(2)}</span><span>${o.mine?'YOU':o.who}</span></div>`).join(''):'<div class="small">No sell orders yet.</div>';document.getElementById('buyList').innerHTML=m.buys.length?m.buys.slice(0,5).map(o=>`<div class="orderRow buy ${o.mine?'mine':''}" onclick="usePrice(${o.price})"><span>🟢 ${o.amt} @ ${o.price.toFixed(2)}</span><span>${o.mine?'YOU':o.who}</span></div>`).join(''):'<div class="small">No buy orders yet.</div>';let my=[];for(let r in market){market[r].buys.filter(o=>o.mine).forEach(o=>my.push({r,side:'Buy',...o}));market[r].sells.filter(o=>o.mine).forEach(o=>my.push({r,side:'Sell',...o}))}document.getElementById('myOrders').innerHTML=my.length?my.map(o=>`<div class="orderRow ${o.side=='Buy'?'buy':'sell'} mine"><span>${o.side} ${o.amt} ${o.r} @ ${o.price.toFixed(2)}</span><button style="background:#ef4444;color:#fff;border:0;border-radius:6px;padding:4px 8px" onclick="cancelOrder('${o.r}','${o.side}',${o.id})">Cancel</button></div>`).join(''):'<div class="small">You have no open orders.</div>';}
 function usePrice(p){document.getElementById('mPrice').value=p.toFixed(2)}
@@ -243,60 +223,14 @@ function calcBattle(army, enemyPower, isPlayer){let myPower=armyPower(army);let 
 function finishTask(q){if(q.type=='train'){S.troops[q.extra]++;S.xp+=5;setStatus('barracksStatus','Done! '+q.name+' ready');renderTroops();}if(q.type=='craft'){document.getElementById('craftLog').innerText=q.name+' Done!'}if(q.type=='building'){setStatus('villageStatus','Done! Town Hall upgraded')}if(q.type=='hero'){S.xp+=20;setStatus('heroStatus','Done! Hero +20 XP')}if(q.type=='attack'){let result=calcBattle(q.army,q.enemyPower,q.isPlayer);for(let k in result.lost){let sent=q.army[k]||0;let survived=sent-result.lost[k];S.troops[k]+=survived;}S.xp+=result.xp;S.gold+=result.lootGold;addBattleReport(q,result);let list=document.getElementById('attackList');list.innerHTML=`<div class="attackItem"><span>${result.win?'✅':'❌'} ${q.name} - ${result.win?'Victory':'Defeat'}! Report in 📋 Reports</span><b>Done</b></div>`+list.innerHTML;}if(S.xp>=100){S.lvl++;S.xp=0;setStatus('heroStatus','Hero Leveled Up to '+S.lvl)}update();}
 function collect(){let bonus=S.weather=='Rain'?1.1:1;S.wood+=Math.floor(100*bonus);S.clay+=80;S.iron+=50;S.crop+=Math.floor(100*bonus);S.gold+=50;setStatus('villageStatus','Resources collected!');update()}
 function completeQuest(){S.gold+=100;S.xp+=50;if(S.xp>=100){S.lvl++;S.xp=0}update();setStatus('questStatus','Quest Claimed! +100 Gold')}
-
-// --- AUTH ---
 function hashPass(str){let h=0;for(let i=0;i<str.length;i++){h=(h*31+str.charCodeAt(i))>>>0;}return 'h'+h.toString(16);}
 function getUsers(){try{return JSON.parse(localStorage.getItem('WC_users')||'{}');}catch(e){return {};}}
 function saveUsers(u){localStorage.setItem('WC_users',JSON.stringify(u));}
-function register(){
-  let n=document.getElementById('uname').value.trim();
-  let p=document.getElementById('upass').value;
-  if(n.length<3){setStatus('authStatus','Username kena min 3 huruf!');return;}
-  if(p.length<4){setStatus('authStatus','Password kena min 4 huruf!');return;}
-  let users=getUsers();
-  if(users[n]){setStatus('authStatus','Username ni dah ada! Cuba Login atau guna username lain.');return;}
-  users[n]={pass:hashPass(p),created:Date.now()};
-  saveUsers(users);
-  localStorage.setItem('World_Conflicts_user',n);
-  localStorage.setItem('WC_session',n);
-  document.getElementById('villageName').innerText=n+"'s Village";
-  document.getElementById('heroName').innerText=n;
-  setStatus('authStatus','Akaun berjaya dibuat! Selamat datang, '+n);
-  updateAuthUI();
-  show('village');update();
-}
-function login(){
-  let n=document.getElementById('uname').value.trim();
-  let p=document.getElementById('upass').value;
-  if(!n||!p){setStatus('authStatus','Isi username & password dulu!');return;}
-  let users=getUsers();
-  if(!users[n]){setStatus('authStatus','Username tak jumpa! Sila Daftar dulu.');return;}
-  if(users[n].pass!==hashPass(p)){setStatus('authStatus','Password salah! Cuba lagi.');return;}
-  localStorage.setItem('World_Conflicts_user',n);
-  localStorage.setItem('WC_session',n);
-  document.getElementById('villageName').innerText=n+"'s Village";
-  document.getElementById('heroName').innerText=n;
-  setStatus('authStatus','Welcome back, '+n+'!');
-  updateAuthUI();
-  show('village');update();
-}
-function logout(){
-  localStorage.removeItem('WC_session');
-  document.getElementById('uname').value='';
-  document.getElementById('upass').value='';
-  setStatus('authStatus','Dah logout. Sila login balik.');
-  updateAuthUI();
-  show('auth');
-}
-function updateAuthUI(){
-  let sess=localStorage.getItem('WC_session');
-  let w=document.getElementById('authWelcome');
-  let lo=document.getElementById('logoutBtn');
-  if(sess){if(w)w.innerText='Login sebagai: '+sess;if(lo)lo.style.display='block';}
-  else{if(w)w.innerText='Belum login. Sila daftar atau login.';if(lo)lo.style.display='none';}
-}
+function register(){let n=document.getElementById('uname').value.trim();let p=document.getElementById('upass').value;if(n.length<3){setStatus('authStatus','Username kena min 3 huruf!');return;}if(p.length<4){setStatus('authStatus','Password kena min 4 huruf!');return;}let users=getUsers();if(users[n]){setStatus('authStatus','Username ni dah ada! Cuba Login atau guna username lain.');return;}users[n]={pass:hashPass(p),created:Date.now()};saveUsers(users);localStorage.setItem('World_Conflicts_user',n);localStorage.setItem('WC_session',n);document.getElementById('villageName').innerText=n+"'s Village";document.getElementById('heroName').innerText=n;setStatus('authStatus','Akaun berjaya dibuat! Selamat datang, '+n);updateAuthUI();show('village');update();}
+function login(){let n=document.getElementById('uname').value.trim();let p=document.getElementById('upass').value;if(!n||!p){setStatus('authStatus','Isi username & password dulu!');return;}let users=getUsers();if(!users[n]){setStatus('authStatus','Username tak jumpa! Sila Daftar dulu.');return;}if(users[n].pass!==hashPass(p)){setStatus('authStatus','Password salah! Cuba lagi.');return;}localStorage.setItem('World_Conflicts_user',n);localStorage.setItem('WC_session',n);document.getElementById('villageName').innerText=n+"'s Village";document.getElementById('heroName').innerText=n;setStatus('authStatus','Welcome back, '+n+'!');updateAuthUI();show('village');update();}
+function logout(){localStorage.removeItem('WC_session');document.getElementById('uname').value='';document.getElementById('upass').value='';setStatus('authStatus','Dah logout. Sila login balik.');updateAuthUI();show('auth');}
+function updateAuthUI(){let sess=localStorage.getItem('WC_session');let w=document.getElementById('authWelcome');let lo=document.getElementById('logoutBtn');if(sess){if(w)w.innerText='Login sebagai: '+sess;if(lo)lo.style.display='block';}else{if(w)w.innerText='Belum login. Sila daftar atau login.';if(lo)lo.style.display='none';}}
 updateAuthUI();
-
 function barter(){let o=document.getElementById('bOffer').value;let w=document.getElementById('bWant').value;document.getElementById('barterLog').innerHTML+=`<br>Offer: ${o} for ${w} - Waiting for other player to confirm... [LOG SAVED]`}
 function buyPremium(){S.premium=true;document.getElementById('premStatus').innerText='Premium Active: +25% queue, Auto-Farm, Extra Market Slot, No Ads';update()}
 function terrainFor(x,y){let t=(x*7+y*13)%4;return ['🌲','','🪨',''][t]}
@@ -314,10 +248,7 @@ setInterval(()=>{let done=[];queues.forEach(q=>{q.left--;if(q.left<=0)done.push(
 setInterval(botTick,25000);
 buildMap();update(false);renderMini();renderMarket();renderWeather();updateBadge();
 if(unread>0)updateBadge();
-  // Kalau buka game belum login, terus tunjuk Login
-if(!localStorage.getItem('WC_session')){
-  show('auth');
-}
+if(!localStorage.getItem('WC_session')){show('auth');}
 </script>
 </body>
 </html>
