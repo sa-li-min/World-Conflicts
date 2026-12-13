@@ -14,10 +14,12 @@ AI NOTE - READ THIS FIRST BEFORE EDITING THIS FILE:
 - UI STRUCTURE: NO More page. Bottom nav 6 tabs ONLY: Home, Map, Building, Army, Smith, Market.
   Building page = Wood, Clay, Iron, Crop + Gold + Gems + Collect + Buildings + Premium.
   Barracks = Army + Hero. Blacksmith = Craft + Barter. Reports from Home only. Premium from Building only.
-- LANDING: id="landing" is FIRST page when NOT logged in. Login / Create form inside Landing. No separate auth page.
-  Landing has NO bottom nav, NO gold/gems status in header.
+- LANDING: id="landing" is FIRST page when NOT logged in. No bottom nav, NO gold/gems in header on Landing.
   Home Account shows Logout because player is already logged in.
-- REFRESH RULE: If logged in, refresh must stay on same page. Save current page to WC_lastPage in show(). On load, restore it. Do NOT hardcode show('landing') for logged-in users.
+- REFRESH RULE: If logged in, refresh must stay on same page. Save current page to WC_lastPage in show(). On load, restore it.
+- AUTO PRODUCTION RULE: Wood, Clay, Iron, Crop auto increase every second based on Farm level.
+  Collect button is ONLY for Weather Bonus now, NOT base resources. Gold/Gems stay manual.
+- OFFLINE PROGRESS RULE: Save lastSeen timestamp. On load, if logged in and elapsed > 60s, grant prodRates * elapsed, capped at 8 hours. Show Welcome Back popup with amounts. Do NOT grant if not logged in.
 - OTHER: Keep single-file HTML. Keep save key v3. Keep building levels, NPC retaliation, locked battle preview power, minimap rebuild logic.
 -->
 <style>
@@ -116,6 +118,7 @@ input:focus,select:focus{border-color:#facc15}
 .resGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
 .resBox{background:#020617;border:1px solid #334155;border-radius:12px;padding:12px;text-align:center}
 .resBox b{font-size:18px}
+.resRate{font-size:11px;color:#22c55e;font-weight:700}
 .landingHero{text-align:center;padding:10px 0 4px}
 .landingHero .big{font-size:52px;line-height:1;animation:floatY 3s ease-in-out infinite}
 @keyframes floatY{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
@@ -148,11 +151,11 @@ input:focus,select:focus{border-color:#facc15}
 <button class="btn" style="background:#334155;color:#fff;margin-top:8px" id="logoutBtn" onclick="logout(this)">🚪 Logout</button>
 </div>
 </div>
-<div class="card"><h3>📖 How To Play</h3><div class="small">1. Create Account<br>2. Collect resources in Building<br>3. Train troops in Barracks<br>4. Attack NPC Camp on Map<br>5. Trade in Market</div></div>
+<div class="card"><h3>📖 How To Play</h3><div class="small">1. Create Account<br>2. Resources grow automatically in Building<br>3. Train troops in Barracks<br>4. Attack NPC Camp on Map<br>5. Trade in Market</div></div>
 </div>
 
 <div id="home" class="page">
-<div class="card"><h1>🏰 Build Your World</h1><p>Build, train, trade, conquer. Real-time multiplayer strategy.</p><p id="weatherBox"></p><button class="btn" onclick="show('building')">▶️ Go To Building</button><div class="small" style="margin-top:10px"><b>📖 Tutorial:</b> 1. Register 2. Collect resources in Building 3. Train troops in Barracks 4. Attack NPC Camp 5. Trade in Market</div></div>
+<div class="card"><h1>🏰 Build Your World</h1><p>Build, train, trade, conquer. Real-time multiplayer strategy.</p><p id="weatherBox"></p><button class="btn" onclick="show('building')">▶️ Go To Building</button><div class="small" style="margin-top:10px"><b>📖 Tutorial:</b> 1. Register 2. Resources grow automatically 3. Train troops in Barracks 4. Attack NPC Camp 5. Trade in Market</div></div>
 <div class="card"><h3>🎯 Daily Quest</h3><p id="quest"></p><button class="btn btn2" id="questBtn" onclick="completeQuest(this)">🎁 Claim +100 Gold, +50 XP</button></div>
 <div class="card"><h3>📋 Latest Reports <span id="reportBadgeHome" class="badge" style="display:none">0</span></h3><div id="homeReports" class="small">No reports yet. Attack or trade in Market to get a report.</div><button class="btn" style="margin-top:8px" onclick="show('reports')">📋 Open All Reports</button></div>
 <div class="card"><h3>🔑 Account</h3><div id="homeAccountBox"></div></div>
@@ -184,16 +187,17 @@ input:focus,select:focus{border-color:#facc15}
 <div id="reportsList" style="margin-top:12px"></div><div id="reportDetail"></div><button class="btn" style="background:#334155;color:#fff;margin-top:10px" onclick="show('home')">⬅️ Back to Home</button></div></div>
 
 <div id="building" class="page"><div class="card"><h2>🏛️ Building - <span id="villageName">World Conflicts Prime</span> (<span id="villageCoord">50, 50</span>)</h2>
+<div class="small" style="margin-bottom:8px">🟢 Auto Production ON - Wood, Clay, Iron, Crop grow every second. Upgrade Farm to grow faster. Offline progress up to 8 hours.</div>
 <div class="resGrid">
-<div class="resBox"><div>🪵 Wood</div><b id="rWood">500</b></div>
-<div class="resBox"><div>🧱 Clay</div><b id="rClay">500</b></div>
-<div class="resBox"><div>⛏️ Iron</div><b id="rIron">300</b></div>
-<div class="resBox"><div>🌾 Crop</div><b id="rCrop">400</b></div>
-<div class="resBox"><div>🪙 Gold</div><b id="rGold">1000</b></div>
-<div class="resBox"><div>💎 Gems</div><b id="rGems">10</b></div>
+<div class="resBox"><div>🪵 Wood</div><b id="rWood">500</b><div class="resRate" id="rateWood">+0 /s</div></div>
+<div class="resBox"><div>🧱 Clay</div><b id="rClay">500</b><div class="resRate" id="rateClay">+0 /s</div></div>
+<div class="resBox"><div>⛏️ Iron</div><b id="rIron">300</b><div class="resRate" id="rateIron">+0 /s</div></div>
+<div class="resBox"><div>🌾 Crop</div><b id="rCrop">400</b><div class="resRate" id="rateCrop">+0 /s</div></div>
+<div class="resBox"><div>🪙 Gold</div><b id="rGold">1000</b><div class="resRate" style="color:#94a3b8">Quest / Attack / Market</div></div>
+<div class="resBox"><div>💎 Gems</div><b id="rGems">10</b><div class="resRate" style="color:#94a3b8">Special</div></div>
 </div>
 <div id="collectCd" class="small"></div>
-<button class="btn" onclick="collect(this)" id="collectBtn">🌾 Collect Resources (+Weather Bonus)</button>
+<button class="btn" onclick="collect(this)" id="collectBtn">🌦️ Collect Weather Bonus</button>
 <br><br><div id="buildingList"></div></div>
 <div class="card"><h3>🏘️ Buildings</h3><div class="small" id="buildingSummary"></div></div>
 <div class="card"><h3>👑 Premium</h3><p class="small">+25% Building Queue, Auto-Farm, Extra Market Slot, No Ads. No OP troops.</p><button class="btn" id="premiumBtn" onclick="buyPremium(this)">👑 Activate Premium (Demo)</button></div>
@@ -245,13 +249,44 @@ input:focus,select:focus{border-color:#facc15}
 <script>
 const SAVE_BASE='World_Conflicts_save_v3';
 function getSaveKey(){let u=localStorage.getItem('WC_session');return SAVE_BASE+'_'+(u?u:'guest');}
+function getLastSeenKey(){let u=localStorage.getItem('WC_session')||'guest';return 'WC_lastSeen_'+u;}
+function touchLastSeen(){try{localStorage.setItem(getLastSeenKey(),String(Date.now()));}catch(e){}}
 let S={wood:500,clay:500,iron:300,crop:400,gold:1000,gems:10,xp:0,lvl:1,troops:{Infantry:5,Archer:3,Cavalry:1,Siege:0},weather:"Clear",premium:false,myX:50,myY:50,buildings:{townHall:1,barracks:1,blacksmith:1,market:1,farm:1},lastCollect:0,lastQuest:0};
 let weatherEnds=Date.now()+21600000;
 let queues=[],selected=null,reports=[],unread=0,reportFilter='all',clearArmed=false,viewX=45,viewY=45,worldData={},orderId=1,pendingAttack=null,pendingAttackBtn=null;
 let market={Wood:{last:1.12,buys:[],sells:[]},Clay:{last:1.05,buys:[],sells:[]},Iron:{last:1.85,buys:[],sells:[]},Crop:{last:0.95,buys:[],sells:[]}};
 let botNames=['Aria','Kael','Ryn','Zed','Mira','Drax','Luna','Orin','Vex','Nia','Taro','Sena','Kira','Juno','Pike','Wren'];
 let units={Infantry:{atk:10,def:12,spd:6,carry:20,cost:50,time:9,icon:'🛡️',desc:'Frontline tank'},Archer:{atk:14,def:6,spd:8,carry:15,cost:70,time:8,icon:'🏹',desc:'Long range'},Cavalry:{atk:18,def:10,spd:14,carry:30,cost:120,time:12,icon:'🐎',desc:'Fast charge'},Siege:{atk:30,def:8,spd:3,carry:5,cost:250,time:20,icon:'💣',desc:'Break walls'}};
-let BUILDINGS={townHall:{icon:'🏛️',name:'Town Hall',desc:'Village center. Upgrade first to unlock other upgrades.',baseWood:200,baseGold:100},barracks:{icon:'⚔️',name:'Barracks',desc:'Train faster, troops get stronger.',baseWood:150,baseGold:80},farm:{icon:'🌾',name:'Farm',desc:'Collect gives more Crop and Wood.',baseWood:120,baseGold:60},blacksmith:{icon:'🔨',name:'Blacksmith',desc:'Craft faster.',baseWood:140,baseGold:90},market:{icon:'🛒',name:'Market',desc:'Reduce market fee a little each level.',baseWood:130,baseGold:70}};
+let BUILDINGS={townHall:{icon:'🏛️',name:'Town Hall',desc:'Village center. Upgrade first to unlock other upgrades.',baseWood:200,baseGold:100},barracks:{icon:'⚔️',name:'Barracks',desc:'Train faster, troops get stronger.',baseWood:150,baseGold:80},farm:{icon:'🌾',name:'Farm',desc:'Auto production faster. Wood, Clay, Iron, Crop grow every second.',baseWood:120,baseGold:60},blacksmith:{icon:'🔨',name:'Blacksmith',desc:'Craft faster.',baseWood:140,baseGold:90},market:{icon:'🛒',name:'Market',desc:'Reduce market fee a little each level.',baseWood:130,baseGold:70}};
+function prodRates(){
+  let farmLvl=S.buildings.farm||1;
+  let mult=1+(farmLvl-1)*0.25;
+  if(S.premium) mult*=1.25;
+  return {wood:0.8*mult, clay:0.7*mult, iron:0.45*mult, crop:0.9*mult};
+}
+// OFFLINE PROGRESS
+function formatOfflineTime(sec){
+  if(sec<60) return Math.floor(sec)+'s';
+  if(sec<3600) return Math.floor(sec/60)+' min';
+  return (sec/3600).toFixed(1)+' hours';
+}
+function applyOfflineProgress(){
+  try{
+    if(!localStorage.getItem('WC_session')) return null;
+    let raw=localStorage.getItem(getLastSeenKey());
+    if(!raw) { touchLastSeen(); return null; }
+    let last=parseInt(raw,10);
+    if(!last || isNaN(last)) { touchLastSeen(); return null; }
+    let elapsedSec=Math.floor((Date.now()-last)/1000);
+    if(elapsedSec<60) { touchLastSeen(); return null; }
+    let capped=Math.min(elapsedSec, 8*3600);
+    let r=prodRates();
+    let gain={wood:Math.floor(r.wood*capped), clay:Math.floor(r.clay*capped), iron:Math.floor(r.iron*capped), crop:Math.floor(r.crop*capped)};
+    S.wood+=gain.wood; S.clay+=gain.clay; S.iron+=gain.iron; S.crop+=gain.crop;
+    touchLastSeen();
+    return {elapsedSec, capped, gain};
+  }catch(e){ return null; }
+}
 function showToast(msg){let w=document.getElementById('toastWrap');if(!w)return;let t=document.createElement('div');t.className='toast';t.innerText=msg;w.appendChild(t);setTimeout(()=>{t.classList.add('out');setTimeout(()=>t.remove(),320)},2600);}
 function setBtn(btn,text,holdMs){
   if(!btn) return;
@@ -272,6 +307,7 @@ function loadGame(){try{let raw=localStorage.getItem(getSaveKey());if(!raw)retur
 function genWorld(){for(let i=0;i<1000;i++){let x=Math.floor(Math.random()*100),y=Math.floor(Math.random()*100);if(x==50&&y==50)continue;worldData[x+','+y]={type:'player',name:'Player'+(1000+i)}}for(let i=0;i<800;i++){let x=Math.floor(Math.random()*100),y=Math.floor(Math.random()*100);if(worldData[x+','+y])continue;let power=20+Math.floor(Math.random()*61);worldData[x+','+y]={type:'npc',power,loot:50+Math.floor(Math.random()*120)}}}
 let hadSave=loadGame();
 if(!hadSave||!Object.keys(worldData).length)genWorld();
+let offlineResult=applyOfflineProgress();
 function seedMarket(){for(let res in market){if(market[res].buys.length||market[res].sells.length)continue;let base=market[res].last;let amts=[40,60,80,100,150];market[res].buys=[0,1,2,3,4].map(i=>({id:orderId++,who:botNames[Math.floor(Math.random()*botNames.length)],amt:amts[i],price:+(base-0.02-(i*0.03)).toFixed(2),mine:false}));market[res].sells=[0,1,2,3,4].map(i=>({id:orderId++,who:botNames[Math.floor(Math.random()*botNames.length)],amt:amts[4-i],price:+(base+0.02+(i*0.03)).toFixed(2),mine:false}));}}
 seedMarket();
 function weatherLeft(){let s=Math.max(0,Math.floor((weatherEnds-Date.now())/1000));let h=String(Math.floor(s/3600)).padStart(2,'0');let m=String(Math.floor(s%3600/60)).padStart(2,'0');let sec=String(s%60).padStart(2,'0');return h+':'+m+':'+sec}
@@ -279,9 +315,9 @@ function getTime(base){let t=base;if(S.premium)t=Math.ceil(t*0.75);if(S.weather=
 function refreshQuestBtn(){let b=document.getElementById('questBtn');if(!b)return;let today=new Date().toDateString();if(S.lastQuest==today){b.innerHTML='✅ Gold claimed for today';b.disabled=true;b.dataset.orig='🎁 Claim +100 Gold, +50 XP';}else{b.innerHTML='🎁 Claim +100 Gold, +50 XP';b.disabled=false;delete b.dataset.orig;}}
 function armyPower(army){let p=0;for(let k in army)p+=(army[k]||0)*units[k].atk;return p;}
 function totalTroops(){return Object.values(S.troops).reduce((a,b)=>a+b,0)}
-function update(save=true){if(save)saveGame();document.getElementById('topRes').innerText=`🪙 ${S.gold} | 💎 ${S.gems} | ${S.weather}`;['Wood','Clay','Iron','Crop','Gold','Gems'].forEach(k=>{let el=document.getElementById('r'+k);if(el)el.innerText=S[k.toLowerCase()]});document.getElementById('hXp').innerText=S.xp;document.getElementById('heroLvl').innerText='Lvl '+S.lvl;document.getElementById('hAtk').innerText=12+S.lvl*2;document.getElementById('hDef').innerText=10+S.lvl*2;document.getElementById('hLead').innerText=8+S.lvl;document.getElementById('myCoord').innerText=S.myX+', '+S.myY;document.getElementById('villageCoord').innerText=S.myX+', '+S.myY;let ap=document.getElementById('armyPower');if(ap)ap.innerText=`⚡ Army Power: ${armyPower(S.troops)} (+${S.lvl*2} Hero Bonus in battle) | Total Troops: ${totalTroops()}`;renderBuildings();refreshQuestBtn();}
+function update(save=true){if(save)saveGame();document.getElementById('topRes').innerText=`🪙 ${Math.floor(S.gold)} | 💎 ${Math.floor(S.gems)} | ${S.weather}`;['Wood','Clay','Iron','Crop','Gold','Gems'].forEach(k=>{let el=document.getElementById('r'+k);if(el)el.innerText=Math.floor(S[k.toLowerCase()])});let r=prodRates();let rw=document.getElementById('rateWood');if(rw)rw.innerText='+'+r.wood.toFixed(1)+' /s';let rc=document.getElementById('rateClay');if(rc)rc.innerText='+'+r.clay.toFixed(1)+' /s';let ri=document.getElementById('rateIron');if(ri)ri.innerText='+'+r.iron.toFixed(1)+' /s';let rcr=document.getElementById('rateCrop');if(rcr)rcr.innerText='+'+r.crop.toFixed(1)+' /s';document.getElementById('hXp').innerText=Math.floor(S.xp);document.getElementById('heroLvl').innerText='Lvl '+S.lvl;document.getElementById('hAtk').innerText=12+S.lvl*2;document.getElementById('hDef').innerText=10+S.lvl*2;document.getElementById('hLead').innerText=8+S.lvl;document.getElementById('myCoord').innerText=S.myX+', '+S.myY;document.getElementById('villageCoord').innerText=S.myX+', '+S.myY;let ap=document.getElementById('armyPower');if(ap)ap.innerText=`⚡ Army Power: ${armyPower(S.troops)} (+${S.lvl*2} Hero Bonus in battle) | Total Troops: ${totalTroops()}`;renderBuildings();refreshQuestBtn();}
 function renderWeather(){let wIcon=S.weather=='Rain'?'🌧️':S.weather=='Storm'?'⛈️':S.weather=='Snow'?'❄️':'☀️';let eff=S.weather=='Rain'?'+10% Farm Production':S.weather=='Storm'?'-20% Troop Speed':S.weather=='Snow'?'+20% Defense':'No effect';document.getElementById('weatherBox').innerHTML=`<b>${wIcon} Weather:</b> ${S.weather} - ${eff} <br><span class="small">Next change in <b style="color:#facc15">⏳ ${weatherLeft()}</b></span>`;document.getElementById('quest').innerText='Train 5 troops and collect resources.';}
-function renderBuildings(){let list=document.getElementById('buildingList');if(!list)return;let h='';for(let key in BUILDINGS){let b=BUILDINGS[key];let lvl=S.buildings[key]||1;let c=buildingCost(key);h+=`<div class="buildRow"><span class="buildIcon">${b.icon}</span><div style="flex:1"><b>${b.name} - Lvl ${lvl}</b><div class="small">${b.desc}</div><div class="small">Next: ${c.wood} Wood, ${c.gold} Gold, ${getTime(c.time)}s</div></div></div><button class="btn ${key=='townHall'?'btn2':''}" style="margin-top:8px" onclick="upgradeBuilding('${key}',this)">⬆️ Upgrade ${b.name} to Lvl ${lvl+1}</button>`}list.innerHTML=h;let sum=document.getElementById('buildingSummary');if(sum)sum.innerHTML=Object.keys(BUILDINGS).map(k=>`${BUILDINGS[k].icon} ${BUILDINGS[k].name} - Level ${S.buildings[k]||1}`).join('<br>');let cl=document.getElementById('craftLvl');if(cl)cl.innerText='Level '+(S.buildings.blacksmith||1);}
+function renderBuildings(){let list=document.getElementById('buildingList');if(!list)return;let h='';for(let key in BUILDINGS){let b=BUILDINGS[key];let lvl=S.buildings[key]||1;let c=buildingCost(key);h+=`<div class="buildRow"><span class="buildIcon">${b.icon}</span><div style="flex:1"><b>${b.name} - Lvl ${lvl}</b><div class="small">${b.desc}</div><div class="small">Next: ${Math.floor(c.wood)} Wood, ${Math.floor(c.gold)} Gold, ${getTime(c.time)}s</div></div></div><button class="btn ${key=='townHall'?'btn2':''}" style="margin-top:8px" onclick="upgradeBuilding('${key}',this)">⬆️ Upgrade ${b.name} to Lvl ${lvl+1}</button>`}list.innerHTML=h;let sum=document.getElementById('buildingSummary');if(sum)sum.innerHTML=Object.keys(BUILDINGS).map(k=>`${BUILDINGS[k].icon} ${BUILDINGS[k].name} - Level ${S.buildings[k]||1}`).join('<br>');let cl=document.getElementById('craftLvl');if(cl)cl.innerText='Level '+(S.buildings.blacksmith||1);}
 function upgradeBuilding(key,btn){if(!needLogin())return;if(key!=='townHall'&&S.buildings.townHall<(S.buildings[key]||1)){setBtn(btn,'⬆️ Upgrade Town Hall first!',2500);return}let c=buildingCost(key);if(S.wood<c.wood||S.gold<c.gold){setBtn(btn,'❌ Not enough resources',2500);return}S.wood-=c.wood;S.gold-=c.gold;let total=getTime(c.time);queues.push({name:'Upgrade '+BUILDINGS[key].name+' to Lvl '+(S.buildings[key]+1),total,left:total,type:'building',extra:key});setBtn(btn,'⏳ '+BUILDINGS[key].name+' upgrading...',2500);showToast('⏳ '+BUILDINGS[key].name+' upgrading...');update();renderMini();}
 function renderTroops(){let h='';for(let k in units){let q=queues.find(x=>x.extra==k&&x.type=='train');let mini=q?`<span class="miniTimer">⏳ ${q.left}s</span>`:'';h+=`<div class="troopCard"><div class="troopIcon">${units[k].icon}</div><div class="troopInfo"><b>${k}</b> <span class="small">- ${units[k].desc}</span><div class="small">Owned: ${S.troops[k]} | ⚔️ ${units[k].atk} 🛡️ ${units[k].def} 💨 ${units[k].spd} 🎒 ${units[k].carry} | 🪙 ${units[k].cost} Gold</div><button class="btn" style="margin-top:8px" onclick="train('${k}',this)">➕ Train ${k} - ${getTime(units[k].time)}s ${mini}</button></div></div>`}document.getElementById('troops').innerHTML=h;}
 function needLogin(){if(!localStorage.getItem('WC_session')){showPopup('Please login or register first to play!','Login Required','🔑');show('landing');return false;}return true;}
@@ -299,7 +335,6 @@ function show(id){
   let sess=localStorage.getItem('WC_session');
   let allowed=['landing','home'];
   if(!sess && !allowed.includes(id)){showPopup('Please login or register first to play!','Login Required','🔑');id='landing';}
-  // FIX REFRESH: simpan page semasa, jangan hardcode landing
   try{localStorage.setItem('WC_lastPage',id);}catch(e){}
   document.body.classList.toggle('landing-mode', id==='landing');
   document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
@@ -327,7 +362,7 @@ function startTask(name,baseTime,type,extra,btn){if(!needLogin())return;let tota
 function train(u,btn){if(!needLogin())return;if(S.gold<units[u].cost){setBtn(btn,'❌ Not enough Gold',2500);return}S.gold-=units[u].cost;let total=getTime(units[u].time);queues.push({name:'Train '+u,total,left:total,type:'train',extra:u});setBtn(btn,'⏳ Training '+u+'... '+total+'s',2500);update();renderMini();renderTroops();}
 function renderMini(){let ht=document.getElementById('headerTimer');if(ht) ht.innerText=queues.length?`⏳ ${queues.length} active`:'';let el=document.getElementById('attackList');if(!el) return;let atks=queues.filter(q=>q.type=='attack');let incoming=queues.filter(q=>q.type=='incoming');el.innerHTML=[...incoming.map(q=>`<div class="attackItem danger"><span>🚨 ${q.name}</span><b style="color:#ef4444">⏳ ${q.left}s</b></div>`),...atks.map(q=>`<div class="attackItem"><span>⚔️ ${q.name} - Power ${q.armyPower||0} vs ${q.enemyPower||'?'}</span><b style="color:#facc15">⏳ ${q.left}s - ETA ${q.left}s</b></div>`)].join('');}
 function pushReport(r){reports.unshift(r);if(reports.length>100)reports.pop();unread++;updateBadge();let home=document.getElementById('homeReports');if(home)home.innerHTML=`<b>${r.title}</b><br>${r.summary} - Tap Reports to read full detail.`;saveGame();}
-function addMarketReport(action,res,amt,goldChange,fee,avgPrice){let now=new Date();let time=now.getHours()+':'+String(now.getMinutes()).padStart(2,'0');let isSell=action=='Sell';pushReport({type:'market',title:'🛒 Market - '+action+' '+amt+' '+res,summary:(isSell?'+'+goldChange+' Gold (fee '+fee+')':'-'+goldChange+' Gold')+' | '+action+' '+amt+' '+res+' @ '+(avgPrice?avgPrice.toFixed(2):'-'),detail:`<b>Type:</b> Market ${action}<br><b>Resource:</b> ${amt} ${res}<br><b>Avg Price:</b> ${avgPrice?avgPrice.toFixed(2):'-'} Gold<br><b>Gold:</b> ${isSell?'+': '-'}${goldChange} Gold<br><b>Market Fee:</b> ${fee} Gold<br><b>Balance after:</b> ${S.gold} Gold<br><b>Time:</b> ${time}`,read:false});}
+function addMarketReport(action,res,amt,goldChange,fee,avgPrice){let now=new Date();let time=now.getHours()+':'+String(now.getMinutes()).padStart(2,'0');let isSell=action=='Sell';pushReport({type:'market',title:'🛒 Market - '+action+' '+amt+' '+res,summary:(isSell?'+'+goldChange+' Gold (fee '+fee+')':'-'+goldChange+' Gold')+' | '+action+' '+amt+' '+res+' @ '+(avgPrice?avgPrice.toFixed(2):'-'),detail:`<b>Type:</b> Market ${action}<br><b>Resource:</b> ${amt} ${res}<br><b>Avg Price:</b> ${avgPrice?avgPrice.toFixed(2):'-'} Gold<br><b>Gold:</b> ${isSell?'+': '-'}${goldChange} Gold<br><b>Market Fee:</b> ${fee} Gold<br><b>Balance after:</b> ${Math.floor(S.gold)} Gold<br><b>Time:</b> ${time}`,read:false});}
 function addBattleReport(q,result){let now=new Date();let time=now.getHours()+':'+String(now.getMinutes()).padStart(2,'0');let lostTxt=Object.entries(result.lost).filter(([k,v])=>v>0).map(([k,v])=>`${v} ${k}`).join(', ')||'None';let sentTxt=Object.entries(q.army).filter(([k,v])=>v>0).map(([k,v])=>`${v} ${k}`).join(', ');pushReport({type:'battle',title:(result.win?'✅ Victory - ':'❌ Defeat - ')+(q.target||'Unknown'),summary:(result.win?'Won':'Lost')+' | +'+result.lootGold+' Gold, +'+result.xp+' XP | Lost: '+lostTxt,detail:`<b>Target:</b> ${q.target}<br><b>Result:</b> ${result.win?'Victory':'Defeat'}<br><b>Your Power:</b> ${q.armyPower} vs <b>Enemy Power:</b> ${q.enemyPower}<br><b>Sent:</b> ${sentTxt}<br><b>Lost:</b> ${lostTxt}<br><b>Loot:</b> +${result.lootGold} Gold<br><b>Hero XP:</b> +${result.xp} XP<br><b>Weather:</b> ${S.weather}<br><b>Time:</b> ${time}<br><br><span class="small">Surviving troops returned home.</span>`,read:false});}
 function setFilter(f){if(!needLogin())return;reportFilter=f;document.getElementById('fAll').classList.toggle('active',f=='all');document.getElementById('fBattle').classList.toggle('active',f=='battle');document.getElementById('fMarket').classList.toggle('active',f=='market');renderReports()}
 function updateBadge(){let badge=document.getElementById('reportBadge');if(badge){badge.innerText=unread;if(unread>0)badge.classList.add('show');else badge.classList.remove('show');}let hb=document.getElementById('reportBadgeHome');if(hb){hb.innerText=unread;hb.style.display=unread>0?'inline-flex':'none';}}
@@ -361,22 +396,28 @@ function finishTask(q){
  }
  if(S.xp>=100){S.lvl++;S.xp=0;}update();renderMini();}
 function respawnNPC(coord){if(worldData[coord])return;let power=20+Math.floor(Math.random()*61);worldData[coord]={type:'npc',power,loot:50+Math.floor(Math.random()*120)};minimapBuilt=false;buildMap();saveGame();}
-let collectTimer=null;
 function updateCollectBtn(){
   let btn=document.getElementById('collectBtn'); if(!btn) return;
   let left=Math.ceil((30000-(Date.now()-S.lastCollect))/1000);
-  if(left>0){ btn.innerHTML='⏳ Wait '+left+'s to Collect'; btn.disabled=true; if(btn.dataset.orig===undefined) btn.dataset.orig='🌾 Collect Resources (+Weather Bonus)'; }
-  else { if(btn.dataset.orig) btn.innerHTML=btn.dataset.orig; btn.disabled=false; }
+  if(btn.dataset.orig===undefined) btn.dataset.orig='🌦️ Collect Weather Bonus';
+  if(left>0){ btn.innerHTML='⏳ Wait '+left+'s for Weather Bonus'; btn.disabled=true; }
+  else { btn.innerHTML=btn.dataset.orig; btn.disabled=false; }
 }
-function collect(btn){if(!needLogin())return;let now=Date.now();let cd=30000;if(now-S.lastCollect<cd){setBtn(btn,'⏳ Wait ' + Math.ceil((cd-(now-S.lastCollect))/1000) + 's to Collect',2000);return}S.lastCollect=now;let farmLvl=S.buildings.farm||1;let farmBonus=1+(farmLvl-1)*0.15;let bonus=S.weather=='Rain'?1.1:1;S.wood+=Math.floor(100*bonus*farmBonus);S.clay+=Math.floor(80*farmBonus);S.iron+=Math.floor(50*farmBonus);S.crop+=Math.floor(100*bonus*farmBonus);S.gold+=Math.floor(50*farmBonus);setBtn(btn,'✅ Resources collected!',2500);showToast('✅ Resources collected!');update();updateCollectBtn();}
+function collect(btn){if(!needLogin())return;let now=Date.now();let cd=30000;if(now-S.lastCollect<cd){setBtn(btn,'⏳ Wait ' + Math.ceil((cd-(now-S.lastCollect))/1000) + 's for Weather Bonus',2000);return}S.lastCollect=now;let farmLvl=S.buildings.farm||1;let farmBonus=1+(farmLvl-1)*0.15;let w=S.weather;let bonusWood=0,bonusCrop=0,bonusGold=0,bonusIron=0,bonusClay=0;
+  if(w=='Rain'){bonusWood=Math.floor(120*farmBonus);bonusCrop=Math.floor(120*farmBonus);bonusClay=Math.floor(60*farmBonus);}
+  else if(w=='Snow'){bonusIron=Math.floor(80*farmBonus);bonusGold=Math.floor(30*farmBonus);}
+  else if(w=='Storm'){bonusGold=Math.floor(20*farmBonus);bonusWood=Math.floor(40*farmBonus);}
+  else {bonusWood=Math.floor(60*farmBonus);bonusCrop=Math.floor(60*farmBonus);bonusGold=Math.floor(25*farmBonus);}
+  S.wood+=bonusWood;S.clay+=bonusClay;S.iron+=bonusIron;S.crop+=bonusCrop;S.gold+=bonusGold;
+  setBtn(btn,'✅ Weather Bonus collected! +'+bonusWood+' Wood, +'+bonusCrop+' Crop, +'+bonusGold+' Gold',3000);showToast('✅ Weather Bonus: +'+bonusWood+' Wood, +'+bonusCrop+' Crop, +'+bonusGold+' Gold');update();updateCollectBtn();}
 function completeQuest(btn){if(!needLogin())return;let today=new Date().toDateString();if(S.lastQuest==today){setBtn(btn,'✅ Gold claimed for today',0);return}S.lastQuest=today;S.gold+=100;S.xp+=50;if(S.xp>=100){S.lvl++;S.xp=0}update();if(btn){btn.innerHTML='✅ Gold claimed for today';btn.disabled=true;}showToast('✅ Quest claimed! +100 Gold, +50 XP');}
 function hashPass(str){let h=0;for(let i=0;i<str.length;i++){h=(h*31+str.charCodeAt(i))>>>0;}return 'h'+h.toString(16);}
 function getUsers(){try{return JSON.parse(localStorage.getItem('WC_users')||'{}');}catch(e){return {};}}
 function saveUsers(u){localStorage.setItem('WC_users',JSON.stringify(u));}
 function switchToUser(n){defaultState();let ok=loadGame();if(!ok||!Object.keys(worldData).length)genWorld();seedMarket();document.getElementById('villageName').innerText=n+"'s Village";document.getElementById('heroName').innerText=n;minimapBuilt=false;buildMap();update();renderMini();renderMarket();renderWeather();updateBadge();updateCollectBtn();}
-function register(btn){let n=document.getElementById('uname').value.trim();let p=document.getElementById('upass').value;if(n.length<3){setBtn(btn,'❌ Username min 3 characters',2500);return;}if(p.length<4){setBtn(btn,'❌ Password min 4 characters',2500);return;}let users=getUsers();if(users[n]){setBtn(btn,'❌ Username already exists',2500);return;}users[n]={pass:hashPass(p),created:Date.now()};saveUsers(users);localStorage.setItem('World_Conflicts_user',n);localStorage.setItem('WC_session',n);setBtn(btn,'✅ Account created! Welcome, '+n,2500);updateAuthUI();switchToUser(n);show('building');}
-function login(btn){let n=document.getElementById('uname').value.trim();let p=document.getElementById('upass').value;if(!n||!p){setBtn(btn,'❌ Enter username & password',2500);return;}let users=getUsers();if(!users[n]){setBtn(btn,'❌ Username not found',2500);return;}if(users[n].pass!==hashPass(p)){setBtn(btn,'❌ Wrong password',2500);return;}localStorage.setItem('World_Conflicts_user',n);localStorage.setItem('WC_session',n);setBtn(btn,'✅ Welcome back, '+n+'!',2500);updateAuthUI();switchToUser(n);show('building');}
-function logout(btn){saveGame();localStorage.removeItem('WC_session');try{localStorage.setItem('WC_lastPage','landing');}catch(e){}document.getElementById('uname').value='';document.getElementById('upass').value='';if(btn) setBtn(btn,'✅ Logged out',2500);updateAuthUI();defaultState();if(!Object.keys(worldData).length)genWorld();seedMarket();minimapBuilt=false;buildMap();update(false);renderWeather();show('landing');}
+function register(btn){let n=document.getElementById('uname').value.trim();let p=document.getElementById('upass').value;if(n.length<3){setBtn(btn,'❌ Username min 3 characters',2500);return;}if(p.length<4){setBtn(btn,'❌ Password min 4 characters',2500);return;}let users=getUsers();if(users[n]){setBtn(btn,'❌ Username already exists',2500);return;}users[n]={pass:hashPass(p),created:Date.now()};saveUsers(users);localStorage.setItem('World_Conflicts_user',n);localStorage.setItem('WC_session',n);touchLastSeen();setBtn(btn,'✅ Account created! Welcome, '+n,2500);updateAuthUI();switchToUser(n);show('building');}
+function login(btn){let n=document.getElementById('uname').value.trim();let p=document.getElementById('upass').value;if(!n||!p){setBtn(btn,'❌ Enter username & password',2500);return;}let users=getUsers();if(!users[n]){setBtn(btn,'❌ Username not found',2500);return;}if(users[n].pass!==hashPass(p)){setBtn(btn,'❌ Wrong password',2500);return;}localStorage.setItem('World_Conflicts_user',n);localStorage.setItem('WC_session',n);touchLastSeen();setBtn(btn,'✅ Welcome back, '+n+'!',2500);updateAuthUI();switchToUser(n);show('building');}
+function logout(btn){saveGame();touchLastSeen();localStorage.removeItem('WC_session');try{localStorage.setItem('WC_lastPage','landing');}catch(e){}document.getElementById('uname').value='';document.getElementById('upass').value='';if(btn) setBtn(btn,'✅ Logged out',2500);updateAuthUI();defaultState();if(!Object.keys(worldData).length)genWorld();seedMarket();minimapBuilt=false;buildMap();update(false);renderWeather();show('landing');}
 function updateAuthUI(){
   let sess=localStorage.getItem('WC_session');
   let w=document.getElementById('authWelcome'); if(w) w.innerText=sess?('Logged in as: '+sess):'Not logged in. Please register or login.';
@@ -460,11 +501,19 @@ function buildMap(){
  if(minimapViewport){minimapViewport.style.left=viewX+'%';minimapViewport.style.top=viewY+'%';minimapViewport.style.width='10%';minimapViewport.style.height='10%';}
  if(minimapMeEl){minimapMeEl.style.left=S.myX+'%';minimapMeEl.style.top=S.myY+'%';}
 }
-setInterval(()=>{let done=[];queues.forEach(q=>{q.left--;if(q.left<=0)done.push(q)});queues=queues.filter(q=>q.left>0);if(done.length){done.forEach(finishTask);}else if(queues.length){renderMini();}updateCollectBtn();if(Date.now()>=weatherEnds){let w=['Clear','Rain','Storm','Snow'];S.weather=w[Math.floor(Math.random()*w.length)];weatherEnds=Date.now()+21600000;update(false);renderWeather();}},1000);
+setInterval(()=>{
+  if(localStorage.getItem('WC_session')){
+    let r=prodRates();
+    S.wood+=r.wood; S.clay+=r.clay; S.iron+=r.iron; S.crop+=r.crop;
+    update(false);
+  }
+  let done=[];queues.forEach(q=>{q.left--;if(q.left<=0)done.push(q)});queues=queues.filter(q=>q.left>0);if(done.length){done.forEach(finishTask);}else if(queues.length){renderMini();}updateCollectBtn();if(Date.now()>=weatherEnds){let w=['Clear','Rain','Storm','Snow'];S.weather=w[Math.floor(Math.random()*w.length)];weatherEnds=Date.now()+21600000;update(false);renderWeather();}},1000);
+setInterval(()=>{touchLastSeen();saveGame();},5000);
 setInterval(botTick,25000);
+window.addEventListener('beforeunload',()=>{touchLastSeen();saveGame();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){touchLastSeen();saveGame();}});
 buildMap();update(false);renderMini();renderMarket();renderWeather();updateBadge();updateCollectBtn();
 if(unread>0)updateBadge();
-// FIX REFRESH: restore last page if logged in, else landing
 (function(){
   let sess=localStorage.getItem('WC_session');
   if(!sess){ show('landing'); return; }
@@ -472,8 +521,14 @@ if(unread>0)updateBadge();
   try{ last=localStorage.getItem('WC_lastPage')||'landing'; }catch(e){}
   let valid=['landing','home','map','building','barracks','smith','market','reports','premium'];
   if(!valid.includes(last)) last='home';
-  // Kalau last page landing tapi dah login, tunjuk landing Welcome Back, bukan terus tendang ke building
   show(last);
+  // Offline popup after page restored, so user sees it
+  if(offlineResult){
+    setTimeout(()=>{
+      let g=offlineResult.gain;
+      showPopup('You were away for '+formatOfflineTime(offlineResult.elapsedSec)+' (capped at 8h).\n\nYour village kept producing:\n🪵 +'+g.wood+' Wood\n🧱 +'+g.clay+' Clay\n⛏️ +'+g.iron+' Iron\n🌾 +'+g.crop+' Crop','🎁 Welcome Back!','🏰');
+    },600);
+  }
 })();
 </script>
 </body>
