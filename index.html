@@ -44,7 +44,7 @@ input:focus,select:focus{border-color:#facc15}
 .tile.selected{outline:2px solid #facc15;outline-offset:1px}
 .mapControls{display:flex;gap:6px;margin:8px 0}
 .mapControls button{flex:1;background:#334155;color:#fff;border:0;padding:10px;border-radius:10px;font-size:16px;font-weight:700}
-.minimap{position:relative;width:100%;height:110px;background:#020617;border:1px solid #334155;border-radius:12px;overflow:hidden;margin:8px 0}
+.minimap{position:relative;width:100%;max-width:420px;aspect-ratio:1/1;background:#020617;border:1px solid #334155;border-radius:12px;overflow:hidden;margin:8px auto}
 .viewportBox{position:absolute;border:1px solid #facc15;pointer-events:none}
 .minimapMe{position:absolute;width:6px;height:6px;background:#22c55e;border-radius:50%;transform:translate(-50%,-50%)}
 .minimapDot{position:absolute;width:3px;height:3px;background:#60a5fa;border-radius:50%;pointer-events:none}
@@ -530,7 +530,7 @@ function buildMap(){
   }
   // viewport + me - update via existing nodes or recreate cheap
   let vp=mm.querySelector('.viewportBox'); if(!vp){vp=document.createElement('div');vp.className='viewportBox';mm.appendChild(vp)}
-  vp.style.left=viewX+'%';vp.style.top=viewY+'%';vp.style.width='10%';vp.style.height='100%';
+  vp.style.left=viewX+'%';vp.style.top=viewY+'%';vp.style.width='10%';vp.style.height='10%';
   let me=mm.querySelector('.minimapMe'); if(!me){me=document.createElement('div');me.className='minimapMe';mm.appendChild(me)}
   me.style.left=S.myX+'%';me.style.top=S.myY+'%';
 }
