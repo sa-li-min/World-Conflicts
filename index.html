@@ -19,7 +19,9 @@ AI NOTE - READ THIS FIRST BEFORE EDITING THIS FILE:
 - REFRESH RULE: If logged in, refresh must stay on same page. Save current page to WC_lastPage in show(). On load, restore it.
 - AUTO PRODUCTION RULE: Wood, Clay, Iron, Crop auto increase every second based on Farm level.
   Collect button is ONLY for Weather Bonus now, NOT base resources. Gold/Gems stay manual.
-- OFFLINE PROGRESS RULE: Save lastSeen timestamp. On load, if logged in and elapsed > 60s, grant prodRates * elapsed, capped at 8 hours. Show Welcome Back popup with amounts. Do NOT grant if not logged in.
+- OFFLINE RULE: Save lastSeen. On load, if logged in and elapsed > 60s, grant resources prodRates * capped elapsed (max 8h).
+  ALSO process queues offline: subtract capped elapsed from every queue left time, finish completed queues (train, building, hero, craft, attack, incoming).
+  Show ONE Welcome Back popup with resources + finished queues summary. Do NOT grant if not logged in.
 - OTHER: Keep single-file HTML. Keep save key v3. Keep building levels, NPC retaliation, locked battle preview power, minimap rebuild logic.
 -->
 <style>
@@ -187,7 +189,7 @@ input:focus,select:focus{border-color:#facc15}
 <div id="reportsList" style="margin-top:12px"></div><div id="reportDetail"></div><button class="btn" style="background:#334155;color:#fff;margin-top:10px" onclick="show('home')">⬅️ Back to Home</button></div></div>
 
 <div id="building" class="page"><div class="card"><h2>🏛️ Building - <span id="villageName">World Conflicts Prime</span> (<span id="villageCoord">50, 50</span>)</h2>
-<div class="small" style="margin-bottom:8px">🟢 Auto Production ON - Wood, Clay, Iron, Crop grow every second. Upgrade Farm to grow faster. Offline progress up to 8 hours.</div>
+<div class="small" style="margin-bottom:8px">🟢 Auto Production ON - Wood, Clay, Iron, Crop grow every second. Upgrade Farm to grow faster. Offline progress up to 8 hours, including training & building.</div>
 <div class="resGrid">
 <div class="resBox"><div>🪵 Wood</div><b id="rWood">500</b><div class="resRate" id="rateWood">+0 /s</div></div>
 <div class="resBox"><div>🧱 Clay</div><b id="rClay">500</b><div class="resRate" id="rateClay">+0 /s</div></div>
@@ -264,7 +266,6 @@ function prodRates(){
   if(S.premium) mult*=1.25;
   return {wood:0.8*mult, clay:0.7*mult, iron:0.45*mult, crop:0.9*mult};
 }
-// OFFLINE PROGRESS
 function formatOfflineTime(sec){
   if(sec<60) return Math.floor(sec)+'s';
   if(sec<3600) return Math.floor(sec/60)+' min';
@@ -284,7 +285,7 @@ function applyOfflineProgress(){
     let gain={wood:Math.floor(r.wood*capped), clay:Math.floor(r.clay*capped), iron:Math.floor(r.iron*capped), crop:Math.floor(r.crop*capped)};
     S.wood+=gain.wood; S.clay+=gain.clay; S.iron+=gain.iron; S.crop+=gain.crop;
     touchLastSeen();
-    return {elapsedSec, capped, gain};
+    return {elapsedSec, capped, gain, finished:[]};
   }catch(e){ return null; }
 }
 function showToast(msg){let w=document.getElementById('toastWrap');if(!w)return;let t=document.createElement('div');t.className='toast';t.innerText=msg;w.appendChild(t);setTimeout(()=>{t.classList.add('out');setTimeout(()=>t.remove(),320)},2600);}
@@ -376,15 +377,14 @@ function calcBattle(army, enemyPower, isPlayer){let myPower=armyPower(army);let 
 function scheduleRetaliation(targetCoord,enemyPower,wasWin){if(Math.random()>0.55)return;let delay=25+Math.floor(Math.random()*20);queues.push({name:'🚨 NPC retaliation from '+targetCoord,total:delay,left:delay,type:'incoming',target:targetCoord,enemyPower:Math.max(15,Math.floor(enemyPower*0.7))});}
 function finishTask(q){
  if(q.type=='train'){S.troops[q.extra]++;S.xp+=5;renderTroops();}
- if(q.type=='craft'){let b=q.btnId?document.getElementById(q.btnId):null;if(b) setBtn(b,'✅ '+q.name+' Done!',2500);showToast('✅ '+q.name+' Done!');}
- if(q.type=='building'){if(q.extra&&S.buildings[q.extra]!=null)S.buildings[q.extra]++;renderBuildings();showToast('✅ '+q.name+' Done!');}
- if(q.type=='hero'){S.xp+=20;let b=document.getElementById('heroBtn');if(b) setBtn(b,'✅ Hero +20 XP',2500);showToast('✅ Hero +20 XP');}
+ if(q.type=='craft'){let b=q.btnId?document.getElementById(q.btnId):null;if(b) setBtn(b,'✅ '+q.name+' Done!',2500);}
+ if(q.type=='building'){if(q.extra&&S.buildings[q.extra]!=null)S.buildings[q.extra]++;renderBuildings();}
+ if(q.type=='hero'){S.xp+=20;let b=document.getElementById('heroBtn');if(b) setBtn(b,'✅ Hero +20 XP',2500);}
  if(q.type=='attack'){
    let result=calcBattle(q.army,q.enemyPower,q.isPlayer);
    for(let k in result.lost){let sent=q.army[k]||0;let survived=sent-result.lost[k];S.troops[k]+=survived;}
    S.xp+=result.xp;S.gold+=result.lootGold;addBattleReport(q,result);
    let b=q.btnId?document.getElementById(q.btnId):null; if(b) setBtn(b,result.win?'✅ Victory! Check Reports':'❌ Defeat! Check Reports',3000);
-   showToast(result.win?'✅ Victory! +'+result.lootGold+' Gold':'❌ Defeat! Check Reports');
    if(!q.isPlayer){delete worldData[q.target];scheduleRetaliation(q.target,q.enemyPower,result.win);setTimeout(()=>{respawnNPC(q.target)},40000+Math.random()*20000);}
    minimapBuilt=false; buildMap();
  }
@@ -392,9 +392,21 @@ function finishTask(q){
    let myP=armyPower(S.troops)+S.lvl*2;let win=myP>=q.enemyPower;let lostGold=win?20+Math.floor(Math.random()*30):60+Math.floor(Math.random()*80);S.gold=Math.max(0,S.gold-lostGold);let lostTroops={};for(let k in S.troops){let l=Math.floor(S.troops[k]*(win?0.1:0.25));lostTroops[k]=l;S.troops[k]-=l;}
    let now=new Date();let time=now.getHours()+':'+String(now.getMinutes()).padStart(2,'0');
    pushReport({type:'battle',title:(win?'✅ Defense Successful - ':'❌ Village Attacked - ')+q.target,summary:(win?'Defense successful':'Lost')+' | -'+lostGold+' Gold | Time '+time,detail:`<b>NPC retaliation from:</b> ${q.target}<br><b>Enemy Power:</b> ${q.enemyPower} vs <b>Your Power:</b> ${myP}<br><b>Result:</b> ${win?'Won':'Lost'}<br><b>Gold lost:</b> -${lostGold} Gold<br><b>Troops lost:</b> ${Object.entries(lostTroops).map(([k,v])=>v+' '+k).join(', ')}<br><b>Tip:</b> Keep troops at home if you just attacked an NPC.`,read:false});
-   showPopup(win?'Defense successful! NPC failed to steal much gold.':'Village attacked in retaliation! -'+lostGold+' Gold. Check Reports.','⚠️ NPC Retaliation','🚨');
  }
  if(S.xp>=100){S.lvl++;S.xp=0;}update();renderMini();}
+// OFFLINE QUEUES: tolak masa offline dari semua queue, siapkan yang dah habis
+function processOfflineQueues(capped){
+  if(!capped || capped<=0 || !queues.length) return [];
+  let done=[];
+  queues.forEach(q=>{ q.left-=capped; if(q.left<=0) done.push(q); });
+  queues=queues.filter(q=>q.left>0);
+  // Simpan nama untuk popup, tapi jangan tunjuk toast berulang kali masa load
+  let names=done.map(q=>q.name);
+  // Jalankan finish tanpa popup retaliation berganda - finishTask dah handle report
+  // Untuk incoming, kita tak nak popup besar masa load, finishTask versi baru tak ada popup, ok
+  done.forEach(finishTask);
+  return names;
+}
 function respawnNPC(coord){if(worldData[coord])return;let power=20+Math.floor(Math.random()*61);worldData[coord]={type:'npc',power,loot:50+Math.floor(Math.random()*120)};minimapBuilt=false;buildMap();saveGame();}
 function updateCollectBtn(){
   let btn=document.getElementById('collectBtn'); if(!btn) return;
@@ -517,16 +529,30 @@ if(unread>0)updateBadge();
 (function(){
   let sess=localStorage.getItem('WC_session');
   if(!sess){ show('landing'); return; }
+  // Process offline queues BEFORE restoring page, so counts are correct
+  let finishedNames=[];
+  if(offlineResult && offlineResult.capped>0){
+    finishedNames=processOfflineQueues(offlineResult.capped);
+    offlineResult.finished=finishedNames;
+    // Save after offline processing, so it does not re-run on next refresh
+    saveGame();
+  }
   let last='landing';
   try{ last=localStorage.getItem('WC_lastPage')||'landing'; }catch(e){}
   let valid=['landing','home','map','building','barracks','smith','market','reports','premium'];
   if(!valid.includes(last)) last='home';
   show(last);
-  // Offline popup after page restored, so user sees it
+  update(false); renderMini(); renderTroops();
   if(offlineResult){
     setTimeout(()=>{
       let g=offlineResult.gain;
-      showPopup('You were away for '+formatOfflineTime(offlineResult.elapsedSec)+' (capped at 8h).\n\nYour village kept producing:\n🪵 +'+g.wood+' Wood\n🧱 +'+g.clay+' Clay\n⛏️ +'+g.iron+' Iron\n🌾 +'+g.crop+' Crop','🎁 Welcome Back!','🏰');
+      let msg='You were away for '+formatOfflineTime(offlineResult.elapsedSec)+' (capped at 8h).\n\nYour village kept producing:\n🪵 +'+g.wood+' Wood\n🧱 +'+g.clay+' Clay\n⛏️ +'+g.iron+' Iron\n🌾 +'+g.crop+' Crop';
+      if(finishedNames.length){
+        msg+='\n\nFinished while you were away:\n✅ '+finishedNames.slice(0,8).join('\n✅ ');
+        if(finishedNames.length>8) msg+='\n... and '+(finishedNames.length-8)+' more';
+        msg+='\n\nCheck Reports for battle results.';
+      }
+      showPopup(msg,'🎁 Welcome Back!','🏰');
     },600);
   }
 })();
