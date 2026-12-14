@@ -873,7 +873,7 @@ if(unread>0)updateBadge();
 })();
 </script>
 <script>
-// MAP CARD v5.2 EN LIGHT - centered, static, light card vs dark background
+// MAP CARD v5.3 EN LIGHT - FIX: baca S.troops betul, bukan window.S
 (function(){
   try{
     var KEY = 'WC_worldData';
@@ -918,8 +918,14 @@ if(unread>0)updateBadge();
       }
     } catch(e){}
 
+    // FIX UTAMA: guna S terus, bukan window.S - sebab S declare guna let
+    function getTroops(){
+      try { if (typeof S !== 'undefined' && S && S.troops) return S.troops; } catch(e){}
+      return {};
+    }
+
     function suggestArmy(enemyPower){
-      var have = window.S ? window.S.troops : {};
+      var have = getTroops();
       var need = Math.ceil(enemyPower * 1.2);
       var atk = { Infantry: 10, Archer: 14, Cavalry: 18, Siege: 30 };
       var ratio = { Infantry: 0.40, Archer: 0.30, Cavalry: 0.20, Siege: 0.10 };
@@ -955,13 +961,12 @@ if(unread>0)updateBadge();
       var t = window.getTileData(x, y);
       var power = readEnemyPower();
       if (power) { t.power = power; t.isEnemy = true; }
-      var have = window.S ? window.S.troops : {};
+      var have = getTroops();
       var totalTroops = 0; for (var k in have) totalTroops += have[k] || 0;
       var nConq = 0; for (var kk in window.worldData) if (window.worldData[kk] && window.worldData[kk].conquered) nConq++;
       var r = power ? suggestArmy(power) : null;
       var s = r ? r.sug : { Infantry: 0, Archer: 0, Cavalry: 0, Siege: 0 };
 
-      // Backdrop lagi gelap - belakang terus gelap, kad terus pop
       var bg = document.createElement('div');
       bg.id = 'mapCardBackdrop';
       bg.style.cssText = 'position:fixed;inset:0;z-index:9998;background:rgba(0,0,0,0.72);backdrop-filter:blur(2px);';
@@ -971,7 +976,6 @@ if(unread>0)updateBadge();
 
       var card = document.createElement('div');
       card.id = 'mapCardBox';
-      // LIGHT CARD - putih cerah, teks hitam, border kuning tebal
       card.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:9999;width:92vw;max-width:400px;background:#ffffff;color:#0f172a;border:3px solid #facc15;border-radius:18px;padding:14px;box-shadow:0 24px 60px rgba(0,0,0,.65);font-size:14px;line-height:1.4;overflow:hidden;';
       var winColor = r && r.winChance >= 60 ? '#15803d' : (r && r.winChance >= 30 ? '#b45309' : '#dc2626');
       var chip = function(emoji, label, val){ return '<div style="background:#f1f5f9;border:1px solid #e2e8f0;border-radius:10px;padding:6px 4px;text-align:center"><div style="font-size:15px">' + emoji + '</div><div style="color:#64748b;font-size:11px">' + label + '</div><div style="font-weight:bold;font-size:13px;color:#0f172a">' + val + '/s</div></div>'; };
@@ -1055,8 +1059,8 @@ if(unread>0)updateBadge();
       }
     } catch(e){}
     setInterval(function(){ var b = document.getElementById('suggestArmyFloatBtn'); if (b) b.remove(); }, 1000);
-    console.log('MAP CARD v5.2 EN LIGHT: OK');
-  } catch(e){ console.log('MAP CARD v5.2 FAILED: ' + e.message); }
+    console.log('MAP CARD v5.3: OK - reads S.troops correctly');
+  } catch(e){ console.log('MAP CARD v5.3 FAILED: ' + e.message); }
 })();
 </script>
 </body>
