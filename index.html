@@ -266,6 +266,23 @@ input:focus,select:focus{border-color:#facc15}
 </div>
 </div>
 <script>
+ // FIX: Chrome file:// block localStorage -> guna memory fallback, jangan biar throw
+(function(){
+  try{ localStorage.setItem('__wc_test','1'); localStorage.removeItem('__wc_test'); return; }
+  catch(e){
+    let m={};
+    let p={
+      getItem:function(k){ return k in m ? m[k] : null; },
+      setItem:function(k,v){ m[k]=String(v); },
+      removeItem:function(k){ delete m[k]; },
+      clear:function(){ m={}; },
+      key:function(i){ return Object.keys(m)[i]||null; },
+      get length(){ return Object.keys(m).length; }
+    };
+    try{ Object.defineProperty(window,'localStorage',{value:p,configurable:true,writable:true}); }
+    catch(e2){ try{ window.localStorage=p; }catch(e3){} }
+  }
+})(); 
 const SAVE_BASE='World_Conflicts_save_v3';
 function getSaveKey(){let u=localStorage.getItem('WC_session');return SAVE_BASE+'_'+(u?u:'guest');}
 function getLastSeenKey(){let u=localStorage.getItem('WC_session')||'guest';return 'WC_lastSeen_'+u;}
