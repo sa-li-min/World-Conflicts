@@ -871,6 +871,147 @@ if(unread>0)updateBadge();
     console.log('MEKANIK OVERRIDE GAGAL, game asal masih jalan: ' + e.message);
   }
 })();
-</script>  
+</script>
+ <script>
+// SUGGEST ARMY - bila tekan tile musuh, suggest + Assign
+(function(){
+  try{
+
+    function suggestArmy(enemyPower){
+      var have = window.S ? window.S.troops : {};
+      var need = Math.ceil((enemyPower || 50) * 1.2);
+      // Kos attack per unit (attack power) ikut stat asal
+      var atk = { Infantry: 10, Archer: 14, Cavalry: 18, Siege: 30 };
+      var ratio = { Infantry: 0.40, Archer: 0.30, Cavalry: 0.20, Siege: 0.10 };
+      var sug = { Infantry: 0, Archer: 0, Cavalry: 0, Siege: 0 };
+      var totalAtk = 0;
+      // Isi ikut ratio dulu
+      for (var k in ratio) {
+        var want = Math.ceil((need * ratio[k]) / atk[k]);
+        sug[k] = Math.min(have[k] || 0, want);
+        totalAtk += sug[k] * atk[k];
+      }
+      // Kalau masih tak cukup power, tambah apa yang masih ada, utamakan Siege > Cavalry > Archer > Infantry
+      var order = ['Siege', 'Cavalry', 'Archer', 'Infantry'];
+      var guard = 0;
+      while (totalAtk < need && guard < 200) {
+        guard++;
+        var added = false;
+        for (var i = 0; i < order.length; i++) {
+          var u = order[i];
+          if (sug[u] < (have[u] || 0) && totalAtk < need) {
+            sug[u]++; totalAtk += atk[u]; added = true;
+          }
+        }
+        if (!added) break;
+      }
+      // Defense + Carry dari override mekanik tadi, kalau ada
+      var def = (window.armyDefense) ? window.armyDefense(sug) : 0;
+      var carry = (window.armyCarry) ? window.armyCarry(sug) : 0;
+      var winChance = totalAtk <= 0 ? 0 : Math.min(95, Math.round((totalAtk / Math.max(1, enemyPower)) * 55));
+      return { sug: sug, totalAtk: totalAtk, def: def, carry: carry, winChance: winChance, need: need };
+    }
+    window.suggestArmy = suggestArmy;
+
+    // Cari input army yang ada - cuba banyak nama ID yang biasa orang guna
+    function findArmyInput(unit){
+      var ids = ['atk' + unit, 'army' + unit, 'send' + unit, 'attack' + unit,
+                 'qty' + unit, unit + 'Qty', unit.toLowerCase() + 'Qty',
+                 'sel' + unit, 'troop' + unit];
+      for (var i = 0; i < ids.length; i++) {
+        var el = document.getElementById(ids[i]);
+        if (el) return el;
+      }
+      var q = document.querySelector('input[data-troop="' + unit + '"], input[data-unit="' + unit + '"]');
+      return q;
+    }
+
+    function fillArmyInputs(sug){
+      var filled = 0;
+      for (var k in sug) {
+        var el = findArmyInput(k);
+        if (el) {
+          el.value = sug[k];
+          el.dispatchEvent(new Event('input', { bubbles: true }));
+          el.dispatchEvent(new Event('change', { bubbles: true }));
+          filled++;
+        }
+      }
+      return filled;
+    }
+
+    function showSuggestBox(enemyPower, targetName){
+      var old = document.getElementById('suggestArmyBox');
+      if (old) old.remove();
+      var r = suggestArmy(enemyPower);
+      var s = r.sug;
+      var have = window.S ? window.S.troops : {};
+      var totalHave = 0;
+      for (var k in have) totalHave += have[k] || 0;
+      var warn = (r.totalAtk < r.need)
+        ? '<div style="color:#f87171">⚠️ Troops tak cukup! Kau ada ' + totalHave + ' je. Train dulu atau serang musuh lemah sikit.</div>'
+        : '<div style="color:#4ade80">✅ Power cukup untuk menang</div>';
+      var box = document.createElement('div');
+      box.id = 'suggestArmyBox';
+      box.style.cssText = 'margin:10px 0;padding:12px;border:2px solid #facc15;border-radius:10px;background:#1e293b;color:#fff';
+      box.innerHTML =
+        '<b>🤖 Suggested Army untuk ' + (targetName || 'musuh') + ' (Power ' + enemyPower + ')</b><br>' +
+        '<div style="margin:8px 0;line-height:1.8">' +
+        '🛡️ Infantry: <b>' + s.Infantry + '</b> (ada ' + (have.Infantry || 0) + ')<br>' +
+        '🏹 Archer: <b>' + s.Archer + '</b> (ada ' + (have.Archer || 0) + ')<br>' +
+        '🐎 Cavalry: <b>' + s.Cavalry + '</b> (ada ' + (have.Cavalry || 0) + ')<br>' +
+        '💥 Siege: <b>' + s.Siege + '</b> (ada ' + (have.Siege || 0) + ')<br>' +
+        '</div>' +
+        '<div class="small">⚔️ Attack: ' + r.totalAtk + ' (perlu ~' + r.need + ') | 🛡️ Defense: ' + r.def + ' | 🎒 Carry: ' + r.carry + ' | 🏆 Menang: ~' + r.winChance + '%</div>' +
+        warn +
+        '<br><button id="assignArmyBtn" class="btn" style="background:#facc15;color:#000">✅ Assign Army Ni</button> ' +
+        '<button id="suggestCloseBtn" class="btn" style="background:#334155;color:#fff">Tutup</button>';
+      // Letak box ni kat dalam page Map, atas sekali kalau jumpa, kalau tak jumpa letak kat body
+      var mapPage = document.getElementById('map') || document.getElementById('mapPage') || document.body;
+      mapPage.insertBefore(box, mapPage.firstChild);
+      document.getElementById('suggestCloseBtn').onclick = function(){ box.remove(); };
+      document.getElementById('assignArmyBtn').onclick = function(){
+        window.SUGGESTED_ARMY = { Infantry: s.Infantry, Archer: s.Archer, Cavalry: s.Cavalry, Siege: s.Siege };
+        // Cuba isi input army asal
+        var filled = fillArmyInputs(s);
+        // Kalau game kau guna pendingAttack, simpan situ jugak supaya hantar nanti pakai army ni
+        try { if (window.pendingAttack) window.pendingAttack.army = JSON.parse(JSON.stringify(s)); } catch(e){}
+        if (typeof showToast === 'function') {
+          showToast(filled > 0 ? '✅ Army dah assign! Tekan Attack / Send.' : '✅ Army disimpan. Tekan Attack, dia akan guna army ni.');
+        } else {
+          alert('Army dah assign: ' + s.Infantry + ' Inf, ' + s.Archer + ' Arch, ' + s.Cavalry + ' Cav, ' + s.Siege + ' Siege');
+        }
+      };
+    }
+    window.showSuggestBox = showSuggestBox;
+
+    // Bila tekan tile, tunggu sikit bagi game kau set selected / pendingAttack dulu, lepas tu tunjuk suggestion
+    document.addEventListener('click', function(e){
+      var t = e.target.closest ? e.target.closest('.tile') : null;
+      if (!t) return;
+      setTimeout(function(){
+        try {
+          var sel = window.selected || window.pendingAttack || null;
+          var power = null, name = 'musuh';
+          if (sel) {
+            power = sel.enemyPower || sel.power || (sel.target && sel.target.power) || null;
+            name = sel.target || sel.name || sel.coord || name;
+          }
+          // Cuba baca dari worldData kalau selected ada x,y
+          if (!power && window.selected && window.worldData) {
+            var key = window.selected.x + ',' + window.selected.y;
+            var cell = window.worldData[key];
+            if (cell) { power = cell.power; name = cell.type || name; }
+          }
+          if (!power) return;
+          if (power > 0) showSuggestBox(power, name);
+        } catch(err){}
+      }, 250);
+    });
+
+    console.log('SUGGEST ARMY: OK');
+  } catch(e){ console.log('SUGGEST ARMY GAGAL, game asal masih jalan: ' + e.message); }
+})();
+</script> 
 </body>
 </html>
