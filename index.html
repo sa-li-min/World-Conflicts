@@ -722,6 +722,47 @@ if(unread>0)updateBadge();
     },600);
   }
 })();
+  <script>
+// PATCH: Offline progress + offline market walaupun LOGOUT
+(function(){
+  // Simpan masa logout ikut user
+  const _origLogout = logout;
+  logout = function(btn){
+    try{
+      let cur = localStorage.getItem('WC_session');
+      if(cur) localStorage.setItem('WC_lastSeen_' + cur, Date.now());
+    }catch(e){}
+    return _origLogout(btn);
+  };
+
+  // Masa login, kira offline dari masa logout
+  const _origLogin = login;
+  login = function(btn){
+    let n = document.getElementById('uname').value.trim();
+    // Biar login asal jalan dulu
+    let r = _origLogin(btn);
+    // Lepas login berjaya, baru proses offline
+    setTimeout(()=>{
+      try{
+        let sess = localStorage.getItem('WC_session');
+        if(!sess || sess !== n) return;
+        let res = applyOfflineProgress();
+        if(res && res.capped > 0){
+          let finished = processOfflineQueues(res.capped);
+          let trades = processOfflineMarket(res.capped);
+          let g = res.gain || {wood:0,clay:0,iron:0,crop:0};
+          let msg = 'Welcome Back! You were away for ' + formatOfflineTime(res.elapsedSec) + ' (while logged out).\n\n+'+g.wood+' Wood\n+'+g.clay+' Clay\n+'+g.iron+' Iron\n+'+g.crop+' Crop';
+          if(finished.length) msg += '\n\nFinished:\n✅ ' + finished.slice(0,5).join('\n✅ ');
+          if(trades.length) msg += '\n\nMarket:\n' + trades.slice(0,5).join('\n');
+          showPopup(msg, ' Welcome Back!', '');
+          saveGame();
+        }
+      }catch(e){}
+    }, 800);
+    return r;
+  };
+})();
+</script>
 </script>
 </body>
 </html>
