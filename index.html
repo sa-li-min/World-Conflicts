@@ -872,12 +872,21 @@ if(unread>0)updateBadge();
   }
 })();
 </script>
- <script>
-// SUGGEST ARMY v3 - auto suggest, TAK TANYA POWER, butang Map + musuh je
+<script>
+// SUGGEST ARMY v3.1 DEBUG - dia bagitau apa dia jumpa
 (function(){
   try{
 
     window.LAST_ENEMY_POWER = null;
+    window.LAST_TILE_DEBUG = 'belum tekan';
+
+    // 1) Tanda script ni betul-betul load - kalau ni pun tak keluar, maknanya cache lama / script tak masuk
+    var loadTag = document.createElement('div');
+    loadTag.id = 'suggestLoadTag';
+    loadTag.style.cssText = 'position:fixed;left:10px;top:10px;z-index:99999;padding:8px 10px;background:#22c55e;color:#000;font-weight:bold;border-radius:8px';
+    loadTag.innerText = 'SUGGEST v3.1 LOADED';
+    document.body.appendChild(loadTag);
+    setTimeout(function(){ var t = document.getElementById('suggestLoadTag'); if (t) t.remove(); }, 4000);
 
     function suggestArmy(enemyPower){
       var have = window.S ? window.S.troops : {};
@@ -916,36 +925,6 @@ if(unread>0)updateBadge();
       }
       return document.querySelector('input[data-troop="' + unit + '"], input[data-unit="' + unit + '"]');
     }
-    function fillArmyInputs(sug){
-      var filled = 0;
-      for (var k in sug) {
-        var el = findArmyInput(k);
-        if (el) { el.value = sug[k]; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); filled++; }
-      }
-      return filled;
-    }
-
-    // Baca power terus dari x,y tile yang kau tekan - TAK TANYA KAU
-    function powerFromXY(x, y){
-      try {
-        if (window.worldData) {
-          var cell = window.worldData[x + ',' + y];
-          if (cell && cell.power) return cell.power;
-        }
-      } catch(e){}
-      return null;
-    }
-    function powerFromSelected(){
-      try {
-        if (window.pendingAttack && (window.pendingAttack.enemyPower || window.pendingAttack.power)) return window.pendingAttack.enemyPower || window.pendingAttack.power;
-        if (window.selected && window.worldData) {
-          var key = window.selected.x + ',' + window.selected.y;
-          if (window.worldData[key] && window.worldData[key].power) return window.worldData[key].power;
-        }
-        if (window.selected && (window.selected.power || window.selected.enemyPower)) return window.selected.power || window.selected.enemyPower;
-      } catch(e){}
-      return null;
-    }
 
     function showSuggestBox(enemyPower){
       var old = document.getElementById('suggestArmyBox');
@@ -954,7 +933,7 @@ if(unread>0)updateBadge();
       var s = r.sug;
       var have = window.S ? window.S.troops : {};
       var warn = (r.totalAtk < r.need)
-        ? '<div style="color:#f87171;margin-top:6px">⚠️ Troops tak cukup! Train dulu atau cari musuh lemah sikit.</div>'
+        ? '<div style="color:#f87171;margin-top:6px">⚠️ Troops tak cukup!</div>'
         : '<div style="color:#4ade80;margin-top:6px">✅ Power cukup untuk menang</div>';
       var box = document.createElement('div');
       box.id = 'suggestArmyBox';
@@ -975,89 +954,73 @@ if(unread>0)updateBadge();
       document.getElementById('suggestCloseBtn').onclick = function(){ box.remove(); };
       document.getElementById('assignArmyBtn').onclick = function(){
         window.SUGGESTED_ARMY = JSON.parse(JSON.stringify(s));
-        var filled = fillArmyInputs(s);
+        var filled = 0;
+        for (var k in s) {
+          var el = findArmyInput(k);
+          if (el) { el.value = s[k]; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); filled++; }
+        }
         try { if (window.pendingAttack) window.pendingAttack.army = JSON.parse(JSON.stringify(s)); } catch(e){}
-        if (typeof showToast === 'function') showToast(filled > 0 ? '✅ Army dah assign! Tekan Attack / Send.' : '✅ Army disimpan. Tekan Attack, dia akan guna army ni.');
-        else alert('Army dah assign: ' + s.Infantry + ' Inf, ' + s.Archer + ' Arch, ' + s.Cavalry + ' Cav, ' + s.Siege + ' Siege');
+        if (typeof showToast === 'function') showToast(filled > 0 ? '✅ Army dah assign!' : '✅ Army disimpan.');
+        else alert('Army dah assign');
       };
     }
 
-    function isOnMap(){
-      var mapPage = document.getElementById('map');
-      if (mapPage && mapPage.classList.contains('active')) return true;
-      var active = document.querySelector('.page.active');
-      return active && active.id === 'map';
-    }
-    function refreshBtn(){
-      var b = document.getElementById('suggestArmyFloatBtn');
-      if (!b) return;
-      b.style.display = (isOnMap() && window.LAST_ENEMY_POWER) ? 'block' : 'none';
+    function showDebug(msg){
+      window.LAST_TILE_DEBUG = msg;
+      var old = document.getElementById('suggestDebugBox');
+      if (old) old.remove();
+      var d = document.createElement('div');
+      d.id = 'suggestDebugBox';
+      d.style.cssText = 'position:fixed;left:10px;right:10px;bottom:10px;z-index:99999;padding:10px;background:#ef4444;color:#fff;border-radius:10px;font-size:13px';
+      d.innerHTML = '<b>DEBUG TILE:</b><br>' + msg + '<br><button onclick="document.getElementById(\'suggestDebugBox\').remove()" style="margin-top:6px;padding:6px 10px;border:0;border-radius:6px;background:#fff;color:#000">Tutup Debug</button>';
+      document.body.appendChild(d);
     }
 
-    // Butang tetap - tapi sorok, keluar kat Map + musuh je
-    // TAK ADA PROMPT langsung kat sini
-    var btn = document.createElement('button');
-    btn.id = 'suggestArmyFloatBtn';
-    btn.innerText = '🤖 Suggest Army';
-    btn.style.cssText = 'position:fixed;right:12px;bottom:90px;z-index:9998;padding:12px 14px;border:0;border-radius:999px;background:#facc15;color:#000;font-weight:bold;box-shadow:0 6px 20px rgba(0,0,0,0.4);display:none';
-    btn.onclick = function(){
-      if (window.LAST_ENEMY_POWER) {
-        showSuggestBox(window.LAST_ENEMY_POWER);
-      } else {
-        if (typeof showToast === 'function') showToast('Tekan tile musuh dulu ⛺');
-      }
-    };
-    document.body.appendChild(btn);
-
-    // Hook utama: bila tekan tile, baca power dari x,y terus, suggest terus
+    // CARA 1: Hook selectTile - kalau jalan, dia akan bagitau
     try {
-      if (typeof window.selectTile === 'function' && !window.selectTile.__v3Hooked) {
+      if (typeof window.selectTile === 'function') {
         var _origSel = window.selectTile;
         window.selectTile = function(x, y, el){
           var out = _origSel(x, y, el);
           setTimeout(function(){
-            var p = powerFromXY(x, y) || powerFromSelected();
-            if (p) {
-              window.LAST_ENEMY_POWER = p;
-              refreshBtn();
-              showSuggestBox(p);
-            } else {
-              window.LAST_ENEMY_POWER = null;
-              refreshBtn();
-            }
+            var p = null, from = 'tak jumpa';
+            try {
+              if (window.worldData && window.worldData[x + ',' + y] && window.worldData[x + ',' + y].power) { p = window.worldData[x + ',' + y].power; from = 'worldData[x,y]'; }
+              else if (window.selected && window.selected.power) { p = window.selected.power; from = 'selected.power'; }
+              else if (window.pendingAttack && window.pendingAttack.enemyPower) { p = window.pendingAttack.enemyPower; from = 'pendingAttack'; }
+            } catch(e){ from = 'error: ' + e.message; }
+            showDebug('Tekan tile (' + x + ',' + y + ')<br>selectTile JALAN ✅<br>Power jumpa: ' + p + ' (dari ' + from + ')<br>selected = ' + JSON.stringify(window.selected || null).slice(0, 200));
+            if (p) { window.LAST_ENEMY_POWER = p; showSuggestBox(p); }
           }, 200);
           return out;
         };
-        window.selectTile.__v3Hooked = true;
+      } else {
+        showDebug('selectTile TAK WUJUD - typeof = ' + typeof window.selectTile);
       }
-    } catch(e){}
+    } catch(e){ showDebug('Hook selectTile error: ' + e.message); }
 
-    // Bila tukar page, sorok butang + kotak kalau bukan Map
-    try {
-      if (typeof window.show === 'function' && !window.show.__v3Hooked) {
-        var _origShow = window.show;
-        window.show = function(id){
-          var out = _origShow(id);
-          setTimeout(function(){
-            if (id !== 'map') {
-              var b = document.getElementById('suggestArmyFloatBtn');
-              if (b) b.style.display = 'none';
-              var box = document.getElementById('suggestArmyBox');
-              if (box) box.remove();
-              window.LAST_ENEMY_POWER = null;
-            } else {
-              refreshBtn();
-            }
-          }, 100);
-          return out;
-        };
-        window.show.__v3Hooked = true;
-      }
-    } catch(e){}
+    // CARA 2: Dengar klik kat Map terus - kalau Cara 1 tak jalan, Cara 2 ni patut bunyi
+    document.addEventListener('click', function(e){
+      var map = document.getElementById('map');
+      if (!map) return;
+      // Kalau klik dalam Map je
+      var inside = map.contains(e.target);
+      if (!inside) return;
+      // Jangan tunjuk debug kalau klik butang Suggest / Assign / Tutup tu sendiri
+      if (e.target.id === 'suggestArmyFloatBtn' || e.target.id === 'assignArmyBtn' || e.target.id === 'suggestCloseBtn') return;
+      var cls = e.target.className || '';
+      var txt = (e.target.innerText || '').slice(0, 50);
+      // Tunjuk sekali je per klik - kalau selectTile dah tunjuk, ni akan overwrite, tu ok sebab kita nak tau klik tu sampai ke tak
+      setTimeout(function(){
+        var old = document.getElementById('suggestDebugBox');
+        if (!old) {
+          showDebug('KLIK kat Map dikesan ✅<br>class = ' + cls + '<br>teks = ' + txt + '<br>Tapi selectTile TAK PANGGIL debug atas - maknanya hook selectTile tak jalan.');
+        }
+      }, 600);
+    });
 
-    setInterval(refreshBtn, 800);
-    console.log('SUGGEST ARMY v3: OK - auto, no prompt, Map + musuh je');
-  } catch(e){ console.log('SUGGEST ARMY v3 GAGAL: ' + e.message); }
+    console.log('SUGGEST v3.1 DEBUG: OK');
+  } catch(e){ alert('SUGGEST DEBUG GAGAL: ' + e.message); }
 })();
 </script>
 </body>
