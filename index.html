@@ -873,7 +873,7 @@ if(unread>0)updateBadge();
 })();
 </script>
 <script>
-// MAP CARD v5 EN - 1 clean card: Tile + Suggest + Conquer + Harvest, no floating button
+// MAP CARD v5.2 EN LIGHT - centered, static, light card vs dark background
 (function(){
   try{
     var KEY = 'WC_worldData';
@@ -942,10 +942,16 @@ if(unread>0)updateBadge();
       return null;
     }
 
+    function closeCard(){
+      var c = document.getElementById('mapCardBox');
+      if (c) c.remove();
+      var bg = document.getElementById('mapCardBackdrop');
+      if (bg) bg.remove();
+      document.body.style.overflow = '';
+    }
+
     function showMapCard(x, y){
-      var old = document.getElementById('mapCardBox');
-      if (old) old.remove();
-      ['suggestArmyBox', 'worldTileBox', 'suggestArmyFloatBtn'].forEach(function(id){ var e = document.getElementById(id); if (e) e.remove(); });
+      closeCard();
       var t = window.getTileData(x, y);
       var power = readEnemyPower();
       if (power) { t.power = power; t.isEnemy = true; }
@@ -955,33 +961,42 @@ if(unread>0)updateBadge();
       var r = power ? suggestArmy(power) : null;
       var s = r ? r.sug : { Infantry: 0, Archer: 0, Cavalry: 0, Siege: 0 };
 
+      // Backdrop lagi gelap - belakang terus gelap, kad terus pop
+      var bg = document.createElement('div');
+      bg.id = 'mapCardBackdrop';
+      bg.style.cssText = 'position:fixed;inset:0;z-index:9998;background:rgba(0,0,0,0.72);backdrop-filter:blur(2px);';
+      bg.onclick = function(){ closeCard(); };
+      document.body.appendChild(bg);
+      document.body.style.overflow = 'hidden';
+
       var card = document.createElement('div');
       card.id = 'mapCardBox';
-      card.style.cssText = 'position:fixed;left:10px;right:10px;bottom:10px;z-index:9999;background:#0f172a;color:#fff;border:1px solid #334155;border-radius:16px;padding:14px;box-shadow:0 12px 30px rgba(0,0,0,.55);max-height:62vh;overflow:auto;font-size:14px;line-height:1.45';
-      var winColor = r && r.winChance >= 60 ? '#4ade80' : (r && r.winChance >= 30 ? '#facc15' : '#f87171');
-      var chip = function(emoji, label, val){ return '<div style="background:#1e293b;border-radius:10px;padding:8px 6px;text-align:center"><div style="font-size:16px">' + emoji + '</div><div style="color:#94a3b8;font-size:11px">' + label + '</div><div style="font-weight:bold">' + val + '/s</div></div>'; };
-      var troopRow = function(emoji, label, sugN, haveN){ return '<div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #1e293b"><span>' + emoji + ' ' + label + '</span><span><b>' + sugN + '</b> <span style="color:#94a3b8">/ owned ' + haveN + '</span></span></div>'; };
+      // LIGHT CARD - putih cerah, teks hitam, border kuning tebal
+      card.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:9999;width:92vw;max-width:400px;background:#ffffff;color:#0f172a;border:3px solid #facc15;border-radius:18px;padding:14px;box-shadow:0 24px 60px rgba(0,0,0,.65);font-size:14px;line-height:1.4;overflow:hidden;';
+      var winColor = r && r.winChance >= 60 ? '#15803d' : (r && r.winChance >= 30 ? '#b45309' : '#dc2626');
+      var chip = function(emoji, label, val){ return '<div style="background:#f1f5f9;border:1px solid #e2e8f0;border-radius:10px;padding:6px 4px;text-align:center"><div style="font-size:15px">' + emoji + '</div><div style="color:#64748b;font-size:11px">' + label + '</div><div style="font-weight:bold;font-size:13px;color:#0f172a">' + val + '/s</div></div>'; };
+      var troopRow = function(emoji, label, sugN, haveN){ return '<div style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid #e2e8f0;font-size:13px"><span>' + emoji + ' ' + label + '</span><span><b>' + sugN + '</b> <span style="color:#64748b">/ owned ' + haveN + '</span></span></div>'; };
 
       card.innerHTML =
         '<div style="display:flex;justify-content:space-between;align-items:start;gap:8px">' +
-          '<div><div style="font-size:17px;font-weight:bold">' + t.icon + ' (' + x + ',' + y + ') — ' + t.type + '</div>' +
-          '<div style="color:#94a3b8;font-size:12px">' + (t.conquered ? '✅ Conquered • Yield added to production' : (t.isEnemy ? '⛺ Enemy • Conquer first to get its yield' : '🌿 Wild tile')) + ' • Conquered: ' + nConq + '</div></div>' +
-          (power ? '<div style="background:#ef4444;color:#fff;font-weight:bold;border-radius:999px;padding:5px 10px;white-space:nowrap">⚔️ ' + power + '</div>' : '') +
+          '<div><div style="font-size:16px;font-weight:bold;color:#0f172a">' + t.icon + ' (' + x + ',' + y + ') — ' + t.type + '</div>' +
+          '<div style="color:#64748b;font-size:12px">' + (t.conquered ? '✅ Conquered • Yield added to production' : (t.isEnemy ? '⛺ Enemy • Conquer first to get its yield' : '🌿 Wild tile')) + ' • Conquered: ' + nConq + '</div></div>' +
+          (power ? '<div style="background:#dc2626;color:#fff;font-weight:bold;border-radius:999px;padding:5px 10px;white-space:nowrap">⚔️ ' + power + '</div>' : '') +
         '</div>' +
-        '<div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:6px;margin:10px 0">' +
+        '<div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:6px;margin:9px 0">' +
           chip('🪵', 'Wood', t.yields.wood) + chip('🧱', 'Clay', t.yields.clay) + chip('⛏️', 'Iron', t.yields.iron) + chip('🌾', 'Crop', t.yields.crop) +
         '</div>';
 
       if (power && r) {
         card.innerHTML +=
-          '<div style="background:#1e293b;border-radius:12px;padding:10px;margin-bottom:10px">' +
-          '<div style="display:flex;justify-content:space-between;align-items:center"><b>🤖 Suggested Army</b><span style="color:' + winColor + ';font-weight:bold">🏆 ' + r.winChance + '% win</span></div>' +
-          '<div style="color:#94a3b8;font-size:12px;margin:2px 0 6px">Attack ' + r.totalAtk + ' / need ~' + r.need + ' • 🛡️ ' + r.def + ' • 🎒 ' + r.carry + '</div>' +
+          '<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:9px;margin-bottom:9px">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center"><b style="color:#0f172a">🤖 Suggested Army</b><span style="color:' + winColor + ';font-weight:bold">🏆 ' + r.winChance + '% win</span></div>' +
+          '<div style="color:#64748b;font-size:12px;margin:2px 0 4px">Attack ' + r.totalAtk + ' / need ~' + r.need + ' • 🛡️ ' + r.def + ' • 🎒 ' + r.carry + '</div>' +
           troopRow('🛡️', 'Infantry', s.Infantry, have.Infantry || 0) +
           troopRow('🏹', 'Archer', s.Archer, have.Archer || 0) +
           troopRow('🐎', 'Cavalry', s.Cavalry, have.Cavalry || 0) +
           troopRow('💥', 'Siege', s.Siege, have.Siege || 0) +
-          (totalTroops === 0 ? '<div style="color:#f87171;margin-top:6px">⚠️ You have no troops yet. Go to Barracks and train first.</div>' : (r.totalAtk < r.need ? '<div style="color:#f87171;margin-top:6px">⚠️ Not enough troops for this enemy.</div>' : '<div style="color:#4ade80;margin-top:6px">✅ Enough power.</div>')) +
+          (totalTroops === 0 ? '<div style="color:#dc2626;margin-top:5px;font-size:12px">⚠️ You have no troops yet. Go to Barracks and train first.</div>' : (r.totalAtk < r.need ? '<div style="color:#dc2626;margin-top:5px;font-size:12px">⚠️ Not enough troops for this enemy.</div>' : '<div style="color:#15803d;margin-top:5px;font-size:12px">✅ Enough power.</div>')) +
           '</div>';
       }
 
@@ -989,14 +1004,14 @@ if(unread>0)updateBadge();
         '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' +
           (power ? '<button id="mapAssignBtn" style="padding:11px;border:0;border-radius:10px;background:#facc15;color:#000;font-weight:bold">✅ Assign Army</button>' : '<button id="mapTrainBtn" style="padding:11px;border:0;border-radius:10px;background:#facc15;color:#000;font-weight:bold">⚔️ Go to Barracks</button>') +
           '<button id="mapConquerBtn" style="padding:11px;border:0;border-radius:10px;background:#22c55e;color:#000;font-weight:bold">' + (t.conquered ? '❌ Release' : '✅ Conquer') + '</button>' +
-          '<button id="mapHarvestBtn" style="padding:11px;border:0;border-radius:10px;background:#38bdf8;color:#000;font-weight:bold">🌾 Harvest (+' + Math.floor(t.yields.wood * 60) + ' Wood)</button>' +
+          '<button id="mapHarvestBtn" style="padding:11px;border:0;border-radius:10px;background:#0ea5e9;color:#fff;font-weight:bold">🌾 Harvest (+' + Math.floor(t.yields.wood * 60) + ' Wood)</button>' +
           '<button id="mapCloseBtn" style="padding:11px;border:0;border-radius:10px;background:#334155;color:#fff">Close</button>' +
         '</div>';
       document.body.appendChild(card);
 
-      document.getElementById('mapCloseBtn').onclick = function(){ card.remove(); };
+      document.getElementById('mapCloseBtn').onclick = function(){ closeCard(); };
       var trainBtn = document.getElementById('mapTrainBtn');
-      if (trainBtn) trainBtn.onclick = function(){ try { show('barracks'); } catch(e){} card.remove(); };
+      if (trainBtn) trainBtn.onclick = function(){ closeCard(); try { show('barracks'); } catch(e){} };
       var assignBtn = document.getElementById('mapAssignBtn');
       if (assignBtn) assignBtn.onclick = function(){
         window.SUGGESTED_ARMY = JSON.parse(JSON.stringify(s));
@@ -1036,12 +1051,12 @@ if(unread>0)updateBadge();
     try {
       if (typeof window.show === 'function') {
         var _origShow = window.show;
-        window.show = function(id){ var out = _origShow(id); if (id !== 'map') { var b = document.getElementById('mapCardBox'); if (b) b.remove(); } return out; };
+        window.show = function(id){ var out = _origShow(id); if (id !== 'map') { closeCard(); } return out; };
       }
     } catch(e){}
     setInterval(function(){ var b = document.getElementById('suggestArmyFloatBtn'); if (b) b.remove(); }, 1000);
-    console.log('MAP CARD v5 EN: OK');
-  } catch(e){ console.log('MAP CARD v5 EN FAILED: ' + e.message); }
+    console.log('MAP CARD v5.2 EN LIGHT: OK');
+  } catch(e){ console.log('MAP CARD v5.2 FAILED: ' + e.message); }
 })();
 </script>
 </body>
