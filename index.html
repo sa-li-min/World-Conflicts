@@ -762,5 +762,115 @@ if(unread>0)updateBadge();
   };
 })();
 </script>
+<script>
+// OVERRIDE MEKANIK - semua sekali, tak usik script asal
+(function(){
+  try{
+
+    // 1) WEATHER - production ikut weather sebenar
+    // Rain: Crop +10% (Farm), Storm: semua -10%, Snow: Crop -10%, Clear: normal
+    window.prodRates = function(){
+      var farmLvl = S.buildings.farm || 1;
+      var mult = 1 + (farmLvl - 1) * 0.25;
+      if (S.premium) mult *= 1.25;
+      var cap = storageCap();
+      var r = { wood: 0.8 * mult, clay: 0.7 * mult, iron: 0.45 * mult, crop: 0.9 * mult };
+      if (S.weather === 'Rain') { r.crop *= 1.10; r.wood *= 1.05; }
+      if (S.weather === 'Storm') { r.wood *= 0.90; r.clay *= 0.90; r.iron *= 0.90; r.crop *= 0.90; }
+      if (S.weather === 'Snow') { r.crop *= 0.90; }
+      if (S.wood >= cap) r.wood = 0;
+      if (S.clay >= cap) r.clay = 0;
+      if (S.iron >= cap) r.iron = 0;
+      if (S.crop >= cap) r.crop = 0;
+      return r;
+    };
+
+    // 2) ARMY DEFENSE + CARRY - baru, tak wujud sebelum ni
+    window.armyDefense = function(army){
+      var d = 0;
+      for (var k in army) d += (army[k] || 0) * (units[k] ? units[k].def : 0);
+      d += (S.lvl || 1) * 2;
+      if (S.weather === 'Snow') d = Math.floor(d * 1.20);
+      return d;
+    };
+    window.armyCarry = function(army){
+      var c = 0;
+      for (var k in army) c += (army[k] || 0) * (units[k] ? units[k].carry : 0);
+      return c;
+    };
+
+    // 3) GETTIME - train ikut Barracks, craft ikut Blacksmith, march ikut speed army
+    window.getTime = function(base, type, army){
+      var t = base;
+      if (type === 'train') {
+        var bl = S.buildings.barracks || 1;
+        t *= Math.max(0.5, 1 - (bl - 1) * 0.03);
+      }
+      if (type === 'craft') {
+        var sl = S.buildings.blacksmith || 1;
+        t *= Math.max(0.5, 1 - (sl - 1) * 0.03);
+      }
+      if (type === 'march' && army) {
+        var n = 0, spd = 0;
+        for (var k in army) { n += army[k] || 0; spd += (army[k] || 0) * (units[k] ? units[k].spd : 8); }
+        var avg = n ? spd / n : 8;
+        t *= Math.max(0.6, Math.min(1.4, 8 / Math.max(1, avg)));
+      }
+      if (S.premium) t = Math.ceil(t * 0.75);
+      if (S.weather === 'Storm') t = Math.ceil(t * 1.2);
+      return Math.max(1, Math.ceil(t));
+    };
+
+    // 4) BATTLE - defense kurangkan losses, carry cap loot
+    window.calcBattle = function(army, enemyPower, isPlayer){
+      var myPower = armyPower(army);
+      var myDef = armyDefense(army);
+      var heroBonus = (S.lvl || 1) * 2;
+      var weatherMod = 1;
+      if (S.weather === 'Snow') weatherMod = 1.2;
+      if (S.weather === 'Storm') weatherMod = 0.8;
+      var effectivePower = Math.floor((myPower + heroBonus + myDef * 0.4) * weatherMod);
+      var win = effectivePower >= enemyPower;
+      var ratio = effectivePower / Math.max(1, enemyPower);
+      var lost = { Infantry: 0, Archer: 0, Cavalry: 0, Siege: 0 };
+      var lossRate = win ? Math.max(0.05, 0.35 - (ratio - 1) * 0.2) : Math.min(0.9, 0.5 + (1 - ratio) * 0.3);
+      // Defense tinggi = mati sikit
+      lossRate = Math.max(0.03, lossRate - (myDef / Math.max(1, enemyPower)) * 0.05);
+      for (var k in army) {
+        if (army[k] > 0) lost[k] = Math.min(army[k], Math.floor(army[k] * lossRate + Math.random() * 1.5));
+      }
+      var lootGold = 0, xp = 0;
+      if (win) { lootGold = isPlayer ? 80 + Math.floor(Math.random() * 100) : 50 + Math.floor(Math.random() * 120); xp = 30 + Math.floor(ratio * 10); }
+      else { lootGold = 10 + Math.floor(Math.random() * 20); xp = 5; }
+      // Carry cap loot - army tak boleh angkut lebih dari carry dia
+      var maxLoot = Math.max(20, armyCarry(army) * 2);
+      if (lootGold > maxLoot) lootGold = maxLoot;
+      return { win: win, lost: lost, lootGold: lootGold, xp: xp, effectivePower: effectivePower };
+    };
+
+    // 5) COLLECT - cap 300000, tak boleh exceed
+    window.COLLECT_CAP = 300000;
+    var _origCollect = window.collect;
+    window.collect = function(btn){
+      var beforeWood = S.wood, beforeCrop = S.crop, beforeGold = S.gold;
+      _origCollect(btn);
+      // Hard cap 300000 untuk semua resource lepas collect
+      S.wood = Math.min(window.COLLECT_CAP, S.wood);
+      S.clay = Math.min(window.COLLECT_CAP, S.clay);
+      S.iron = Math.min(window.COLLECT_CAP, S.iron);
+      S.crop = Math.min(window.COLLECT_CAP, S.crop);
+      S.gold = Math.min(window.COLLECT_CAP, S.gold);
+      clampResources();
+    };
+
+    // Refresh UI supaya rate baru terus nampak
+    try { update(false); } catch (e) {}
+    console.log('MEKANIK OVERRIDE: OK - weather/defense/carry/time/battle/collect');
+
+  } catch (e) {
+    console.log('MEKANIK OVERRIDE GAGAL, game asal masih jalan: ' + e.message);
+  }
+})();
+</script>  
 </body>
 </html>
