@@ -873,55 +873,346 @@ if(unread>0)updateBadge();
 })();
 </script>
 <script>
-// SUGGEST v3.2 DEBUG - bongkar mana power musuh simpan
+// SUGGEST ARMY v4 FINAL - baca Enemy Power dari teks kat skrin
 (function(){
   try{
-    var tag = document.createElement('div');
-    tag.style.cssText = 'position:fixed;left:10px;top:10px;z-index:99999;padding:8px 10px;background:#22c55e;color:#000;font-weight:bold;border-radius:8px';
-    tag.innerText = 'SUGGEST v3.2 LOADED';
-    document.body.appendChild(tag);
-    setTimeout(function(){ tag.remove(); }, 4000);
+    window.LAST_ENEMY_POWER = null;
 
-    function showDebug(html){
-      var old = document.getElementById('suggestDebugBox');
-      if (old) old.remove();
-      var d = document.createElement('div');
-      d.id = 'suggestDebugBox';
-      d.style.cssText = 'position:fixed;left:10px;right:10px;bottom:10px;z-index:99999;padding:10px;background:#ef4444;color:#fff;border-radius:10px;font-size:12px;max-height:55vh;overflow:auto';
-      d.innerHTML = '<b>DEBUG v3.2:</b><br>' + html + '<br><button onclick="document.getElementById(\'suggestDebugBox\').remove()" style="margin-top:6px;padding:6px 10px;border:0;border-radius:6px;background:#fff;color:#000">Tutup Debug</button>';
-      document.body.appendChild(d);
+    function suggestArmy(enemyPower){
+      var have = window.S ? window.S.troops : {};
+      var need = Math.ceil(enemyPower * 1.2);
+      var atk = { Infantry: 10, Archer: 14, Cavalry: 18, Siege: 30 };
+      var ratio = { Infantry: 0.40, Archer: 0.30, Cavalry: 0.20, Siege: 0.10 };
+      var sug = { Infantry: 0, Archer: 0, Cavalry: 0, Siege: 0 };
+      var totalAtk = 0;
+      for (var k in ratio) {
+        var want = Math.ceil((need * ratio[k]) / atk[k]);
+        sug[k] = Math.min(have[k] || 0, want);
+        totalAtk += sug[k] * atk[k];
+      }
+      var order = ['Siege', 'Cavalry', 'Archer', 'Infantry'];
+      var guard = 0;
+      while (totalAtk < need && guard < 200) {
+        guard++;
+        var added = false;
+        for (var i = 0; i < order.length; i++) {
+          var u = order[i];
+          if (sug[u] < (have[u] || 0) && totalAtk < need) { sug[u]++; totalAtk += atk[u]; added = true; }
+        }
+        if (!added) break;
+      }
+      var def = (window.armyDefense) ? window.armyDefense(sug) : 0;
+      var carry = (window.armyCarry) ? window.armyCarry(sug) : 0;
+      var winChance = totalAtk <= 0 ? 0 : Math.min(95, Math.round((totalAtk / Math.max(1, enemyPower)) * 55));
+      return { sug: sug, totalAtk: totalAtk, def: def, carry: carry, winChance: winChance, need: need };
     }
 
+    function findArmyInput(unit){
+      var ids = ['atk' + unit, 'army' + unit, 'send' + unit, 'attack' + unit, 'qty' + unit, unit + 'Qty', unit.toLowerCase() + 'Qty', 'sel' + unit, 'troop' + unit];
+      for (var i = 0; i < ids.length; i++) {
+        var el = document.getElementById(ids[i]);
+        if (el) return el;
+      }
+      return document.querySelector('input[data-troop="' + unit + '"], input[data-unit="' + unit + '"]');
+    }
+
+    // INI KUNCI DIA - baca "Enemy Power: 71" dari teks kat skrin
+    function readEnemyPowerFromPage(){
+      try {
+        var txt = document.body.innerText || '';
+        var m = txt.match(/Enemy Power:\s*(\d+)/);
+        if (m) return parseInt(m[1], 10);
+      } catch(e){}
+      return null;
+    }
+
+    function showSuggestBox(enemyPower){
+      var old = document.getElementById('suggestArmyBox');
+      if (old) old.remove();
+      var r = suggestArmy(enemyPower);
+      var s = r.sug;
+      var have = window.S ? window.S.troops : {};
+      var warn = (r.totalAtk < r.need)
+        ? '<div style="color:#f87171;margin-top:6px">⚠️ Troops tak cukup! Train dulu atau cari musuh lemah sikit.</div>'
+        : '<div style="color:#4ade80;margin-top:6px">✅ Power cukup untuk menang</div>';
+      var box = document.createElement('div');
+      box.id = 'suggestArmyBox';
+      box.style.cssText = 'position:fixed;left:10px;right:10px;top:70px;z-index:9999;padding:14px;border:2px solid #facc15;border-radius:12px;background:#0f172a;color:#fff;box-shadow:0 10px 30px rgba(0,0,0,0.6)';
+      box.innerHTML =
+        '<b>🤖 Suggested Army — Musuh Power ' + enemyPower + '</b><br>' +
+        '<div style="margin:8px 0;line-height:1.9">' +
+        '🛡️ Infantry: <b>' + s.Infantry + '</b> (ada ' + (have.Infantry || 0) + ')<br>' +
+        '🏹 Archer: <b>' + s.Archer + '</b> (ada ' + (have.Archer || 0) + ')<br>' +
+        '🐎 Cavalry: <b>' + s.Cavalry + '</b> (ada ' + (have.Cavalry || 0) + ')<br>' +
+        '💥 Siege: <b>' + s.Siege + '</b> (ada ' + (have.Siege || 0) + ')<br>' +
+        '</div>' +
+        '<div class="small">⚔️ Attack: ' + r.totalAtk + ' (perlu ~' + r.need + ') | 🛡️ Defense: ' + r.def + ' | 🎒 Carry: ' + r.carry + ' | 🏆 Menang: ~' + r.winChance + '%</div>' +
+        warn +
+        '<br><button id="assignArmyBtn" style="padding:10px 14px;border:0;border-radius:8px;background:#facc15;color:#000;font-weight:bold">✅ Assign Army Ni</button> ' +
+        '<button id="suggestCloseBtn" style="padding:10px 14px;border:0;border-radius:8px;background:#334155;color:#fff">Tutup</button>';
+      document.body.appendChild(box);
+      document.getElementById('suggestCloseBtn').onclick = function(){ box.remove(); };
+      document.getElementById('assignArmyBtn').onclick = function(){
+        window.SUGGESTED_ARMY = JSON.parse(JSON.stringify(s));
+        var filled = 0;
+        for (var k in s) {
+          var el = findArmyInput(k);
+          if (el) { el.value = s[k]; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); filled++; }
+        }
+        try { if (window.pendingAttack) window.pendingAttack.army = JSON.parse(JSON.stringify(s)); } catch(e){}
+        if (typeof showToast === 'function') showToast(filled > 0 ? '✅ Army dah assign! Tekan Attack / Send.' : '✅ Army disimpan. Tekan Attack, dia akan guna army ni.');
+        else alert('Army dah assign: ' + s.Infantry + ' Inf, ' + s.Archer + ' Arch, ' + s.Cavalry + ' Cav, ' + s.Siege + ' Siege');
+      };
+    }
+
+    function isOnMap(){
+      var mapPage = document.getElementById('map');
+      if (mapPage && mapPage.classList.contains('active')) return true;
+      var active = document.querySelector('.page.active');
+      return active && active.id === 'map';
+    }
+    function refreshBtn(){
+      var b = document.getElementById('suggestArmyFloatBtn');
+      if (!b) return;
+      b.style.display = (isOnMap() && window.LAST_ENEMY_POWER) ? 'block' : 'none';
+    }
+
+    var btn = document.createElement('button');
+    btn.id = 'suggestArmyFloatBtn';
+    btn.innerText = '🤖 Suggest Army';
+    btn.style.cssText = 'position:fixed;right:12px;bottom:90px;z-index:9998;padding:12px 14px;border:0;border-radius:999px;background:#facc15;color:#000;font-weight:bold;box-shadow:0 6px 20px rgba(0,0,0,0.4);display:none';
+    btn.onclick = function(){
+      if (window.LAST_ENEMY_POWER) showSuggestBox(window.LAST_ENEMY_POWER);
+      else if (typeof showToast === 'function') showToast('Tekan tile musuh dulu ⛺');
+    };
+    document.body.appendChild(btn);
+
+    // Bila tekan tile, tunggu game kau tulis "Enemy Power: 71" kat skrin, lepas tu curi nombor tu
     try {
       if (typeof window.selectTile === 'function') {
-        var _orig = window.selectTile;
+        var _origSel = window.selectTile;
         window.selectTile = function(x, y, el){
-          var out = _orig(x, y, el);
+          var out = _origSel(x, y, el);
           setTimeout(function(){
-            var keys = [];
-            try { keys = Object.keys(window.worldData || {}); } catch(e){}
-            var cell = null;
-            try { cell = window.worldData ? window.worldData[x + ',' + y] : null; } catch(e){}
-            var sample = keys.slice(0, 5).map(function(k){ return k + '=' + JSON.stringify(window.worldData[k]).slice(0, 80); }).join('<br>');
-            // Cari teks Power kat page - mungkin game kau tunjuk power kat info tile
-            var bodyTxt = document.body.innerText || '';
-            var powerLines = bodyTxt.split('\n').filter(function(l){ return l.toLowerCase().indexOf('power') >= 0 || l.toLowerCase().indexOf('musuh') >= 0 || l.toLowerCase().indexOf('enemy') >= 0; }).slice(0, 5).join('<br>');
-            showDebug(
-              'Tekan tile (' + x + ',' + y + ')<br>' +
-              'worldData total: ' + keys.length + ' tiles<br>' +
-              'Cell tile ni: ' + JSON.stringify(cell) + '<br>' +
-              'Sample worldData:<br>' + (sample || 'KOSONG') + '<br>' +
-              'selected = ' + JSON.stringify(window.selected || null) + '<br>' +
-              'pendingAttack = ' + JSON.stringify(window.pendingAttack || null).slice(0, 200) + '<br>' +
-              'Teks Power kat page:<br>' + (powerLines || 'TAK ADA')
-            );
-          }, 300);
+            var p = readEnemyPowerFromPage();
+            if (p) { window.LAST_ENEMY_POWER = p; refreshBtn(); showSuggestBox(p); }
+            else { window.LAST_ENEMY_POWER = null; refreshBtn(); }
+          }, 350);
           return out;
         };
       }
-    } catch(e){ showDebug('Hook error: ' + e.message); }
-    console.log('SUGGEST v3.2 DEBUG OK');
-  } catch(e){ alert('v3.2 GAGAL: ' + e.message); }
+    } catch(e){}
+
+    try {
+      if (typeof window.show === 'function') {
+        var _origShow = window.show;
+        window.show = function(id){
+          var out = _origShow(id);
+          setTimeout(function(){
+            if (id !== 'map') {
+              var b = document.getElementById('suggestArmyFloatBtn');
+              if (b) b.style.display = 'none';
+              var box = document.getElementById('suggestArmyBox');
+              if (box) box.remove();
+              window.LAST_ENEMY_POWER = null;
+            } else refreshBtn();
+          }, 100);
+          return out;
+        };
+      }
+    } catch(e){}
+
+    setInterval(refreshBtn, 800);
+    console.log('SUGGEST v4 FINAL: OK - baca Enemy Power dari skrin');
+  } catch(e){ console.log('SUGGEST v4 GAGAL: ' + e.message); }
+})();
+</script>
+<script>
+// WORLDDATA v1 - setiap tile simpan hasil sendiri, simpan kat localStorage
+(function(){
+  try{
+    var KEY = 'WC_worldData';
+    try {
+      var sess = localStorage.getItem('WC_session');
+      if (sess) KEY = 'WC_worldData_' + sess;
+    } catch(e){}
+
+    // Load - kalau tak ada, mula kosong, bukan 10,000 tile
+    window.worldData = {};
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (raw) window.worldData = JSON.parse(raw) || {};
+    } catch(e){ window.worldData = {}; }
+
+    var saveTimer = null;
+    function saveWorld(){
+      try {
+        if (saveTimer) clearTimeout(saveTimer);
+        saveTimer = setTimeout(function(){
+          try { localStorage.setItem(KEY, JSON.stringify(window.worldData)); } catch(e){
+            // Kalau penuh, buang tile yang paling lama tak disentuh
+            try {
+              var keys = Object.keys(window.worldData);
+              for (var i = 0; i < Math.floor(keys.length / 4); i++) delete window.worldData[keys[i]];
+              localStorage.setItem(KEY, JSON.stringify(window.worldData));
+            } catch(e2){}
+          }
+        }, 300);
+      } catch(e){}
+    }
+    window.saveWorldData = saveWorld;
+
+    // Seed dari x,y - tile yang sama, hasil sama selamanya
+    function hashTile(x, y){
+      var n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
+      return n - Math.floor(n);
+    }
+
+    function makeTile(x, y){
+      var h = hashTile(x, y);
+      var h2 = hashTile(x + 999, y + 999);
+      var type = 'plains', icon = '🌿';
+      var yields = { wood: 0.10, clay: 0.10, iron: 0.05, crop: 0.10 };
+      if (h < 0.22) { type = 'forest'; icon = '🌲'; yields = { wood: 0.55, clay: 0.05, iron: 0.02, crop: 0.08 }; }
+      else if (h < 0.40) { type = 'mountain'; icon = '⛰️'; yields = { wood: 0.05, clay: 0.10, iron: 0.45, crop: 0.02 }; }
+      else if (h < 0.60) { type = 'field'; icon = '🌾'; yields = { wood: 0.05, clay: 0.08, iron: 0.02, crop: 0.55 }; }
+      else if (h < 0.75) { type = 'claypit'; icon = '🧱'; yields = { wood: 0.05, clay: 0.50, iron: 0.05, crop: 0.05 }; }
+      else if (h < 0.85) { type = 'lake'; icon = '💧'; yields = { wood: 0.02, clay: 0.15, iron: 0.02, crop: 0.20 }; }
+      // Beza-beza sikit - tile sama jenis pun hasil tak sama 100%
+      var vari = 0.8 + h2 * 0.4;
+      for (var k in yields) yields[k] = +(yields[k] * vari).toFixed(3);
+      // Musuh - ikut power yang game kau kira kat skrin tu, simpan terus kat sini
+      var isEnemy = false, power = 0;
+      try {
+        var txt = document.body.innerText || '';
+        var m = txt.match(/Enemy Power:\s*(\d+)/);
+        if (m) { isEnemy = true; power = parseInt(m[1], 10); }
+      } catch(e){}
+      return { x: x, y: y, type: type, icon: icon, yields: yields, power: power, isEnemy: isEnemy, conquered: false, owner: null, lastHarvest: 0 };
+    }
+
+    window.getTileData = function(x, y){
+      var key = x + ',' + y;
+      if (!window.worldData[key]) {
+        window.worldData[key] = makeTile(x, y);
+        saveWorld();
+      }
+      return window.worldData[key];
+    };
+
+    // Hasil tile yang dah takluk - masuk production
+    function conqueredBonus(){
+      var b = { wood: 0, clay: 0, iron: 0, crop: 0 };
+      try {
+        for (var k in window.worldData) {
+          var t = window.worldData[k];
+          if (t && t.conquered) {
+            b.wood += t.yields.wood || 0;
+            b.clay += t.yields.clay || 0;
+            b.iron += t.yields.iron || 0;
+            b.crop += t.yields.crop || 0;
+          }
+        }
+      } catch(e){}
+      return b;
+    }
+    window.conqueredBonus = conqueredBonus;
+
+    // Tambah bonus takluk dalam prodRates - balut prodRates yang dah ada (mekanik override)
+    try {
+      var _origProd = window.prodRates;
+      if (typeof _origProd === 'function' && !_origProd.__worldHooked) {
+        var _newProd = function(){
+          var r = _origProd();
+          var b = conqueredBonus();
+          r.wood += b.wood; r.clay += b.clay; r.iron += b.iron; r.crop += b.crop;
+          return r;
+        };
+        _newProd.__worldHooked = true;
+        window.prodRates = _newProd;
+      }
+    } catch(e){}
+
+    function showTileBox(x, y){
+      var t = window.getTileData(x, y);
+      // Update power kalau game kau tunjuk Enemy Power kat skrin
+      try {
+        var txt = document.body.innerText || '';
+        var m = txt.match(/Enemy Power:\s*(\d+)/);
+        if (m) { t.power = parseInt(m[1], 10); t.isEnemy = true; saveWorld(); }
+      } catch(e){}
+      var old = document.getElementById('worldTileBox');
+      if (old) old.remove();
+      var nConq = 0;
+      for (var k in window.worldData) if (window.worldData[k] && window.worldData[k].conquered) nConq++;
+      var box = document.createElement('div');
+      box.id = 'worldTileBox';
+      box.style.cssText = 'position:fixed;left:10px;right:10px;bottom:10px;z-index:9997;padding:12px;border:2px solid #22c55e;border-radius:12px;background:#0f172a;color:#fff;box-shadow:0 10px 30px rgba(0,0,0,0.6)';
+      var status = t.conquered ? '✅ DAH TAKLUK - hasil dia masuk production kau' : (t.isEnemy ? '⛺ Musuh - takluk dulu baru dapat hasil dia' : '🌿 Tile liar - boleh takluk');
+      box.innerHTML =
+        '<b>' + t.icon + ' Tile (' + x + ',' + y + ') - ' + t.type + '</b> ' + status + '<br>' +
+        '<div style="margin:6px 0;line-height:1.8">' +
+        '🪵 Wood: <b>' + t.yields.wood + '/s</b> | 🧱 Clay: <b>' + t.yields.clay + '/s</b> | ⛏️ Iron: <b>' + t.yields.iron + '/s</b> | 🌾 Crop: <b>' + t.yields.crop + '/s</b>' +
+        (t.isEnemy ? '<br>⚔️ Enemy Power: <b>' + t.power + '</b>' : '') +
+        '</div>' +
+        '<div class="small">Tile dah takluk: ' + nConq + ' | Tile dah simpan: ' + Object.keys(window.worldData).length + '</div>' +
+        '<br><button id="conquerTileBtn" style="padding:10px 14px;border:0;border-radius:8px;background:#22c55e;color:#000;font-weight:bold">' + (t.conquered ? '❌ Lepaskan Tile Ni' : '✅ Tandakan Takluk (lepas menang lawan)') + '</button> ' +
+        '<button id="harvestTileBtn" style="padding:10px 14px;border:0;border-radius:8px;background:#facc15;color:#000;font-weight:bold">🌾 Kutip Sekali (+' + Math.floor(t.yields.wood * 60) + ' Wood, +' + Math.floor(t.yields.crop * 60) + ' Crop)</button> ' +
+        '<button id="worldTileClose" style="padding:10px 14px;border:0;border-radius:8px;background:#334155;color:#fff">Tutup</button>';
+      document.body.appendChild(box);
+      document.getElementById('worldTileClose').onclick = function(){ box.remove(); };
+      document.getElementById('conquerTileBtn').onclick = function(){
+        t.conquered = !t.conquered;
+        t.owner = t.conquered ? (localStorage.getItem('WC_session') || 'you') : null;
+        saveWorld();
+        try { if (typeof update === 'function') update(false); } catch(e){}
+        showTileBox(x, y);
+        if (typeof showToast === 'function') showToast(t.conquered ? '✅ Tile ditakluk! Hasil dia masuk production.' : 'Tile dilepaskan.');
+      };
+      document.getElementById('harvestTileBtn').onclick = function(){
+        var now = Date.now();
+        if (now - (t.lastHarvest || 0) < 30000) { if (typeof showToast === 'function') showToast('⏳ Tunggu sikit, baru kutip tadi.'); return; }
+        t.lastHarvest = now;
+        try {
+          S.wood += Math.floor(t.yields.wood * 60);
+          S.clay += Math.floor(t.yields.clay * 60);
+          S.iron += Math.floor(t.yields.iron * 60);
+          S.crop += Math.floor(t.yields.crop * 60);
+          if (typeof clampResources === 'function') clampResources();
+          if (typeof update === 'function') update();
+        } catch(e){}
+        saveWorld();
+        showTileBox(x, y);
+        if (typeof showToast === 'function') showToast('🌾 Hasil tile dikutip!');
+      };
+    }
+
+    // Bila tekan tile, tunjuk hasil tile tu sekali
+    try {
+      if (typeof window.selectTile === 'function') {
+        var _origSel = window.selectTile;
+        window.selectTile = function(x, y, el){
+          var out = _origSel(x, y, el);
+          setTimeout(function(){ showTileBox(x, y); }, 400);
+          return out;
+        };
+      }
+    } catch(e){}
+
+    // Bila tukar page bukan Map, sorok box tile
+    try {
+      if (typeof window.show === 'function') {
+        var _origShow = window.show;
+        window.show = function(id){
+          var out = _origShow(id);
+          if (id !== 'map') { var b = document.getElementById('worldTileBox'); if (b) b.remove(); }
+          return out;
+        };
+      }
+    } catch(e){}
+
+    console.log('WORLDDATA v1: OK - ' + Object.keys(window.worldData).length + ' tiles tersimpan');
+  } catch(e){ console.log('WORLDDATA GAGAL, game asal masih jalan: ' + e.message); }
 })();
 </script>
 </body>
