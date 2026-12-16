@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WORLD CONFLICTS</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<img id="worldMapImg" src="world-map.jpg" style="display:none">
+<img id="worldMaskImg" src="world-mask.png" style="display:none">
+
+<header><b>⚔️ World Conflicts</b><span><span id="topRes"></span> <span id="headerTimer"></span></span></header>
+<div id="toastWrap"></div>
+
+<div id="landing" class="page active"><div class="card"><div style="text-align:center"><div style="font-size:54px">⚔️</div><h1>World Conflicts</h1><p>Build, train, trade, conquer.<br>Real-time multiplayer strategy.</p></div>
+<div id="landingLoggedOut"><p class="small" id="authWelcome">Not logged in. Please register or login.</p><input id="uname" placeholder="Username (min 3)" autocomplete="username"><input id="upass" type="password" placeholder="Password (min 4)" autocomplete="current-password">
+<div class="deleteRow"><button class="btn" id="registerBtn" onclick="register(this)">📝 Create New Account</button><button class="btn btn2" id="loginBtn" onclick="login(this)">🔑 Login</button></div><p class="small">Account saved in this browser only (demo). Password stored as hash.</p></div>
+<div id="landingLoggedIn" style="display:none"><p class="small" id="landingWelcome">Welcome back!</p><button class="btn btn2" onclick="show('home')">▶️ Play Now</button><button class="btn btnG" style="margin-top:8px" id="logoutBtn" onclick="logout(this)">🚪 Logout</button></div></div>
+<div class="card"><h3>📖 How To Play</h3><div class="small">1. Create Account<br>2. Clay = Buildings, Iron = Troops, Crop = Food<br>3. Upgrade Warehouse<br>4. Train troops<br>5. Trade in Market</div></div></div>
+
+<div id="home" class="page"><div class="card"><h1>🏰 Build Your World</h1><p>Build, train, trade, conquer.</p><p id="weatherBox"></p><button class="btn" onclick="show('building')">▶️ Go To Building</button></div>
+<div class="card"><h3>🎯 Daily Quest</h3><p id="quest"></p><button class="btn btn2" id="questBtn" onclick="completeQuest(this)">🎁 Claim +100 Gold, +50 XP</button></div>
+<div class="card"><h3>📋 Latest Reports <span id="reportBadgeHome" class="badge" style="display:none">0</span></h3><div id="homeReports" class="small">No reports yet.</div><button class="btn" style="margin-top:8px" onclick="show('reports')">📋 Open All Reports</button></div>
+<div class="card"><h3>🔑 Account</h3><div id="homeAccountBox"></div></div></div>
+
+<div id="map" class="page"><div class="card"><h2>🗺️ World Map - 100 x 100 - 50km x 50km</h2><p class="small">You: <b id="myCoord">50, 50</b> | Viewing: <b id="viewCoord">45,45 to 54,54</b> | Map: <b id="mapStatus">Loading...</b></p>
+<div class="scaleBox"><b>📏 Scale:</b> 1 tile = 0.5 km | Full = 50km x 50km | View = 5km x 5km<div class="small">North ❄️ Snow | Center 🌲 Forest 🌾 Plains | South 🏜️ Desert | Edge 🌊 Coast = Sea | Rare 🌋 Volcano 🐊 Swamp — Coast = Sea, cannot Attack / Harvest / Conquer.</div></div>
+<div class="travelBox"><b>🚶 Travel:</b> 🛡️ Infantry 60s/km | 🏹 Archer 50s/km | 🐎 Cavalry 20s/km | 💣 Siege 120s/km</div>
+<div class="coordRow"><input id="jumpX" type="number" value="50"><input id="jumpY" type="number" value="50"><button class="btn" style="flex:1" onclick="jumpTo()">📍 Jump</button></div>
+<div class="deleteRow"><button class="btn" id="zoomInBtn" onclick="zoomIntoSelected(this)">🔍 Zoom In Tile (100m)</button><button class="btn btnG" id="zoomOutBtn" onclick="zoomOutTile()" style="display:none">↩️ Zoom Out</button></div>
+<div class="mapWrap"><div class="map" id="mapGrid"></div></div><div class="mapControls"><button onclick="pan(-1,0)">⬅️</button><button onclick="pan(1,0)">➡️</button><button onclick="pan(0,-1)">⬆️</button><button onclick="pan(0,1)">⬇️</button><button onclick="centerMe()">⌖ Me</button></div>
+<div class="small">🗺️ Minimap - tap to jump | <span style="color:#22c55e">┄┄ Your Attack</span> | <span style="color:#ef4444">┄┄ NPC Retaliation</span></div><div class="minimap" id="minimap" onclick="minimapJump(event)"><canvas id="minimapCanvas" width="512" height="512"></canvas></div>
+<div class="minimapLegend"><span><span class="dot conq"></span> Conquered</span><span><span class="dot me"></span> You</span><span><span class="dot snow"></span> Snow</span><span><span class="dot forest"></span> Forest</span><span><span class="dot desert"></span> Desert</span><span><span class="dot volcano"></span> Volcano</span><span><span class="dot routeMy"></span> My Route</span><span><span class="dot routeNpc"></span> NPC Route</span></div>
+<div id="mapInfo" class="infoBox"><b id="infoTitle">Select a tile</b><p id="infoText" class="small"></p><p id="infoDist" class="small" style="color:#facc15;font-weight:800"></p><p id="infoTravel" class="small" style="color:#fff"></p><div id="battlePreview" class="small"></div>
+<div><div class="armyRow"><span>🛡️ Infantry</span><input id="sendInfantry" type="number" value="0"></div><div class="armyRow"><span>🏹 Archer</span><input id="sendArcher" type="number" value="0"></div><div class="armyRow"><span>🐎 Cavalry</span><input id="sendCavalry" type="number" value="0"></div><div class="armyRow"><span>💣 Siege</span><input id="sendSiege" type="number" value="0"></div></div>
+<button class="btn" id="infoBtn" onclick="attackSelected(this)">⚔️ Attack This Tile</button><button class="btn btnG" style="margin-top:8px" onclick="fillAllTroops()">⚡ Send All Troops</button><button class="btn" style="margin-top:8px;background:#a855f7;color:#fff" onclick="zoomIntoSelected(this)">🔍 Zoom In Tile (100m x 100m)</button></div><div id="attackList"></div></div></div>
+
+<div id="reports" class="page"><div class="card"><h2>📋 Reports</h2><p class="small">Battle + Market only. Tap to read, 🗑️ to delete.</p>
+<div class="filterRow"><button id="fAll" class="active" onclick="setFilter('all')">All</button><button id="fBattle" onclick="setFilter('battle')">⚔️ Battle</button><button id="fMarket" onclick="setFilter('market')">🛒 Market</button></div>
+<button class="btn btn2" id="markReadBtn" onclick="markAllRead(this)">✅ Mark All As Read</button>
+<div class="deleteRow"><button class="btn btnG" id="deleteReadBtn" onclick="deleteRead(this)">🗑️ Delete Read</button><button class="btn btnD" id="clearBtn" onclick="clearAllReports(this)">🗑️ Clear All</button></div>
+<div id="reportsList" style="margin-top:12px"></div><div id="reportDetail"></div><button class="btn btnG" style="margin-top:10px" onclick="show('home')">⬅️ Back to Home</button></div></div>
+
+<div id="building" class="page"><div class="card"><h2>🏛️ Building - <span id="villageName">World Conflicts Prime</span> (<span id="villageCoord">50, 50</span>)</h2>
+<div class="small">🟢 Auto Production ON - capped by Warehouse.</div><div class="card" style="background:#050a18"><h3>📦 Warehouse - Lvl <span id="warehouseLvl">1</span></h3><p class="small" id="warehouseInfo"></p><div class="small" id="warehouseNext"></div></div>
+<div class="resGrid" id="resGrid"></div><div id="collectCd" class="small"></div><button class="btn" onclick="collect(this)" id="collectBtn">🌦️ Collect Weather Bonus</button><br><br><div id="buildingList"></div></div>
+<div class="card"><h3>🏘️ Buildings</h3><div class="small" id="buildingSummary"></div></div>
+<div class="card"><h3>👑 Premium</h3><p class="small">+25% Building Queue, Auto-Farm, Extra Market Slot, No Ads.</p><button class="btn" id="premiumBtn" onclick="buyPremium(this)">👑 Activate Premium (Demo)</button></div></div>
+
+<div id="barracks" class="page"><div class="card"><h2>⚔️ Barracks</h2><p class="small">🛡️ Infantry &nbsp; 🏹 Archer &nbsp; 🐎 Cavalry &nbsp; 💣 Siege</p><p class="small" id="armyPower"></p>
+<div id="upkeepBox" class="upkeepBox"><b>⚠️ Troops are hungry!</b><div class="small">Crop is 0. Cannot train.</div></div><p class="small" id="upkeepInfo"></p><div id="troops"></div></div>
+<div class="card"><h2>🦸 Hero - <span id="heroName">Kael</span> <span class="badge" id="heroLvl">Lvl 1</span></h2><div style="font-size:48px">🦸‍♂️</div><p>⚔️ Attack: <b id="hAtk">12</b> | 🛡️ Defense: <b id="hDef">10</b> | 👑 Leadership: <b id="hLead">8</b></p><p>⭐ XP: <b id="hXp">0</b> / 100 | 🗡️ Equipment: <b id="hEq">Iron Sword (+3 Attack)</b></p><button class="btn" id="heroBtn" onclick="startTask('Hero Training',10,'hero',null,this)">🏋️ Train Hero - 10s - +20 XP</button></div></div>
+
+<div id="smith" class="page"><div class="card"><h2>🔨 Blacksmith - <span id="craftLvl">Level 2</span></h2><p>Recipes unlock by level.</p><button class="btn" id="craft1Btn" onclick="startTask('Craft Iron Sword',15,'craft',null,this)">🗡️ Craft Iron Sword - 15s - 30 Iron</button><br><br><button class="btn btn2" id="craft2Btn" onclick="startTask('Craft Leather Armor',12,'craft',null,this)">🦺 Craft Leather Armor - 12s - 20 Iron + 20 Clay</button><p id="craftLog"></p></div>
+<div class="card"><h2>🤝 Player-to-Player Barter</h2><input id="bOffer" placeholder="Your Offer: e.g. 100 Wood"><input id="bWant" placeholder="You Want: e.g. 80 Iron"><button class="btn" id="barterBtn" onclick="barter(this)">🤝 Create Barter Offer</button><p id="barterLog"></p></div></div>
+
+<div id="market" class="page"><div class="card"><h2>📈 Exchange Market</h2><p class="small">Real order book. 5% fee. Limit orders work offline. Buys capped by Warehouse.</p>
+<select id="mRes" onchange="renderMarket()"><option>Wood</option><option>Clay</option><option>Iron</option><option>Crop</option></select>
+<div class="priceBox"><div><div class="small">🔴 Sell</div><b id="sellPrice" style="color:#f87171">-</b></div><div><div class="small">💛 Last</div><b id="lastPrice" style="color:#facc15">-</b></div><div><div class="small">🟢 Buy</div><b id="buyPrice" style="color:#22c55e">-</b></div></div>
+<div class="orderBook"><b>🔴 Sell Orders - Top 5</b><div id="sellList"></div><div style="text-align:center;padding:8px 0;border-top:1px dashed #334155;border-bottom:1px dashed #334155;margin:10px 0"><b>Last: <span id="lastPrice2">-</span></b><div class="small">Spread: <span id="spread">-</span></div></div><b>🟢 Buy Orders - Top 5</b><div id="buyList"></div></div>
+<div class="small"><b>⚡ Instant Trade:</b></div><div class="coordRow"><input id="mAmt" type="number" value="100"><input id="mPrice" type="number" step="0.01" value="1.10"></div>
+<div class="deleteRow"><button class="btn btn2" id="buyNowBtn" onclick="buyNow(this)">⚡ Buy Now</button><button class="btn btnD" id="sellNowBtn" onclick="sellNow(this)">⚡ Sell Now</button></div>
+<div class="small" style="margin-top:10px"><b>📝 Limit Order:</b></div><div class="deleteRow"><button class="btn" style="background:#16a34a;color:#fff" id="placeBuyBtn" onclick="placeOrder('buy',this)">🟢 Place Buy Order</button><button class="btn" style="background:#7f1d1d;color:#fff" id="placeSellBtn" onclick="placeOrder('sell',this)">🔴 Place Sell Order</button></div>
+<p class="small">Tap price in Order Book to use it.</p><div><b>My Orders</b><div id="myOrders"></div></div><p id="marketLog" class="small"></p></div></div>
+
+<div id="premium" class="page"><div class="card"><h2>👑 Premium - QoL Only</h2><p>✅ +25% Queue ✅ Auto-Farm ✅ Extra Slot ✅ No Ads<br>❌ No OP troops</p><button class="btn" onclick="buyPremium(this)">👑 Activate Premium (Demo)</button><button class="btn btnG" style="margin-top:8px" onclick="show('building')">⬅️ Back to Building</button></div></div>
+
+<nav class="bottomNav"><button onclick="show('home')" data-nav="home">🏠<span>Home</span><span id="reportBadge" class="notif">0</span></button><button onclick="show('map')" data-nav="map">🗺️<span>Map</span></button><button onclick="show('building')" data-nav="building">🏛️<span>Building</span></button><button onclick="show('barracks')" data-nav="barracks">⚔️<span>Army</span></button><button onclick="show('smith')" data-nav="smith">🔨<span>Smith</span></button><button onclick="show('market')" data-nav="market">🛒<span>Market</span></button></nav>
+
+<div id="popupOverlay" class="popupOverlay" onclick="if(event.target==this)cancelPopup()"><div class="popupBox"><div class="popupIcon" id="popupIcon">🔑</div><h3 id="popupTitle">Login Required</h3><p id="popupMsg">Please login or register first!</p><div id="popupActions"><button class="popupBtn" onclick="closePopup()">OK, Got It</button></div></div></div>
+
+<script src="script.js"></script>
+</body>
+</html>
