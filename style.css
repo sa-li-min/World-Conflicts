@@ -1,32 +1,121 @@
-/* Write your CSS here */
-:root{--bg:#070b16;--card:#141b2e;--line:#24314f;--gold:#facc15;--green:#22c55e;--red:#ef4444;--muted:#94a3b8;--text:#f1f5f9}
-*{box-sizing:border-box;font-family:Inter,system-ui,Arial,sans-serif}body{margin:0;background:var(--bg);color:var(--text);padding-bottom:118px;line-height:1.5}
-body.landing-mode{padding-bottom:20px}body.landing-mode .bottomNav,body.landing-mode #topRes,body.landing-mode #headerTimer{display:none}
-header{background:#1a243d;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:10;border-bottom:1px solid var(--line)}header b{color:var(--gold);font-size:19px}
-.page{display:none;padding:14px;max-width:920px;margin:auto}.page.active{display:block}
-.card{background:#1a233a;padding:18px;border-radius:22px;margin-bottom:14px;border:1px solid var(--line)}
-input,select{width:100%;padding:12px;margin:6px 0;border-radius:12px;border:1px solid var(--line);background:#0b1220;color:#fff;font-size:15px;outline:none}
-.btn{background:linear-gradient(180deg,#fde047,#facc15);color:#111;border:0;padding:13px;border-radius:13px;font-weight:900;cursor:pointer;width:100%}.btn:disabled{opacity:.6}
-.btn2{background:#22c55e;color:#06281a}.btnD{background:#ef4444;color:#fff}.btnG{background:#24314f;color:#fff}.small{font-size:13px;color:var(--muted)}
-.badge,.notif{display:inline-flex;min-width:20px;height:20px;border-radius:20px;font-size:11px;font-weight:900;align-items:center;justify-content:center;padding:2px 6px}.badge{background:var(--gold);color:#000}.notif{background:var(--red);color:#fff;display:none}.notif.show{display:inline-flex}
-.bottomNav{position:fixed;bottom:0;left:0;right:0;background:#020617;border-top:1px solid var(--line);display:flex;padding:8px 2px 12px;z-index:20}
-.bottomNav button{position:relative;background:0;border:0;color:#94a3b8;padding:6px 0;flex:1;display:flex;flex-direction:column;align-items:center;font-size:20px}.bottomNav button span{font-size:9px}.bottomNav button.active,.bottomNav button.active span{color:var(--gold)}.bottomNav .notif{position:absolute;top:0;right:50%;transform:translateX(22px)}
-.mapWrap{background:#050a18;border:1px solid var(--line);border-radius:18px;padding:10px;margin:10px 0}.map{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}
-.tile{background:#1e293b;border:1px solid rgba(255,255,255,.08);border-radius:8px;aspect-ratio:1;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:16px}.tile.me{background:#14532d;border:2px solid var(--green)}.tile.selected{outline:2.5px solid var(--gold)}
-.tile.biome-snow{background:#dbeafe}.tile.biome-forest{background:#14532d}.tile.biome-plains{background:#3f6212}.tile.biome-desert{background:#a16207}.tile.biome-coast{background:#0e7490}.tile.biome-volcano{background:#450a0a}.tile.biome-swamp{background:#365314}.tile.biome-mountain{background:#475569}
-.submap{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.subtile{background:#1e293b;border:1px solid var(--line);border-radius:10px;aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;font-size:20px}.subtile.selected{outline:2.5px solid var(--gold)}.subtile span{font-size:8px;color:#94a3b8}
-.mapControls,.coordRow,.filterRow,.deleteRow{display:flex;gap:8px;margin:10px 0}.mapControls button,.filterRow button{flex:1;background:#24314f;color:#fff;border:0;padding:11px;border-radius:12px;font-weight:800}.filterRow button.active{background:var(--gold);color:#000}.deleteRow button{flex:1;padding:12px;border-radius:12px;border:0;font-weight:900}
-.scaleBox,.travelBox,.infoBox,.reportCard,.orderBook,.priceBox>div,.resBox,.upkeepBox{background:#050a18;border:1px solid var(--line);border-radius:14px;padding:12px;margin:10px 0}.infoBox{display:none}.infoBox.show{display:block}
-.minimap{position:relative;max-width:420px;aspect-ratio:1;background:#0a0f1e;border:1px solid var(--line);border-radius:16px;margin:8px auto;overflow:hidden}.minimap canvas{width:100%;height:100%;display:block}.viewportBox{position:absolute;border:2.5px solid var(--gold);pointer-events:none;z-index:5}.minimapMe{position:absolute;width:10px;height:10px;background:var(--green);border:2px solid #fff;border-radius:50%;transform:translate(-50%,-50%);z-index:6}
-.minimapLegend{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;font-size:11px;margin:8px 0}.minimapLegend span{display:flex;align-items:center;gap:4px;background:#0d1323;border:1px solid var(--line);padding:4px 8px;border-radius:20px}.dot{width:9px;height:9px;border-radius:50%;display:inline-block}.dot.npc{background:#ef4444}.dot.player{background:#3b82f6}.dot.conq{background:#22c55e}.dot.me{background:#22c55e;border:1px solid #fff}.dot.snow{background:#dbeafe}.dot.forest{background:#14532d}.dot.desert{background:#a16207}.dot.volcano{background:#450a0a}.dot.routeMy{background:#22c55e}.dot.routeNpc{background:#ef4444}
-.reportCard.unread{border-color:var(--gold)}.deleteSmall{background:0;border:0;color:#94a3b8;position:absolute;top:8px;right:10px}.reportCard{position:relative}
-.attackItem{display:flex;justify-content:space-between;background:#050a18;border:1px solid var(--line);border-radius:12px;padding:11px;margin-top:8px;font-size:13px}.attackItem.danger{border-color:#ef4444;background:#2a0f0f}
-.troopCard,.buildRow{display:flex;gap:12px;border:1px solid var(--line);padding:13px;border-radius:16px;margin-bottom:10px;background:#050a18;align-items:center}.troopIcon{font-size:32px;width:54px;height:54px;display:flex;align-items:center;justify-content:center;background:#1e293b;border-radius:12px}.troopInfo{flex:1}
-.orderRow{display:flex;justify-content:space-between;padding:8px;border-radius:9px;font-size:13px;margin-bottom:4px;cursor:pointer}.orderRow.sell{background:rgba(239,68,68,.12)}.orderRow.buy{background:rgba(34,197,94,.12)}.orderRow.mine{outline:2px solid var(--gold)}
-.priceBox{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;text-align:center}.resGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}.resBox{text-align:center}.resBox b{font-size:19px}.resRate{font-size:11px;color:#22c55e;font-weight:800}.resRate.full{color:#ef4444}
-.storageBar{height:8px;background:#24314f;border-radius:20px;overflow:hidden;margin:6px 0}.storageBar>div{height:100%;background:#22c55e}.storageBar>div.warn{background:#facc15}.storageBar>div.full{background:#ef4444}.battleBar{height:10px;background:#24314f;border-radius:20px;overflow:hidden;display:flex;margin:8px 0}.battleBar>div{height:100%}
-.popupOverlay{position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;z-index:100;padding:20px}.popupOverlay.show{display:flex}.popupBox{background:#1a233a;color:#f1f5f9;width:100%;max-width:360px;border-radius:22px;padding:24px;text-align:center;border:1px solid #24314f;box-shadow:0 20px 50px rgba(0,0,0,.5)}.popupIcon{font-size:44px}.popupBox p{color:#94a3b8}.popupBtn{background:linear-gradient(180deg,#fde047,#facc15);color:#111;border:0;width:100%;padding:12px;border-radius:12px;font-weight:900;cursor:pointer}
-.qtyRow{display:flex;gap:6px;margin:8px 0}.qtyRow button{flex:0 0 36px;background:#24314f;color:#fff;border:0;border-radius:9px;font-weight:900}.qtyRow input{text-align:center}.presetRow{display:flex;gap:6px}.presetRow button{flex:1;background:#1e293b;color:#fff;border:1px solid #475569;padding:7px;border-radius:9px;font-weight:800}
-.upkeepBox{display:none}.upkeepBox.show{display:block;background:#7f1d1d;border-color:#ef4444}
-#toastWrap{position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:200;display:flex;flex-direction:column;gap:8px;align-items:center;width:100%;max-width:420px;padding:0 14px;pointer-events:none}.toast{background:#020617;border:1px solid var(--gold);padding:11px 14px;border-radius:13px;font-size:13px;font-weight:700;text-align:center}
-.armyRow{display:flex;align-items:center;gap:10px;margin:8px 0}.armyRow span{flex:1;font-size:14px}.armyRow input{width:90px;margin:0;text-align:center;padding:10px}
+/* WORLD CONFLICTS - REDESIGN v2 | Premium Dark + Gold */
+/* Selamat: Nama class tak diubah, cuma rupa je */
+:root{
+  --bg:#060913;
+  --card:#121a2e;
+  --card2:#0b1220;
+  --line:#24314f;
+  --line2:#334155;
+  --gold:#facc15;
+  --gold2:#fde047;
+  --green:#22c55e;
+  --red:#ef4444;
+  --blue:#38bdf8;
+  --muted:#94a3b8;
+  --muted2:#64748b;
+  --text:#f1f5f9;
+}
+*{box-sizing:border-box;font-family:Inter,system-ui,-apple-system,Arial,sans-serif}
+body{margin:0;background:radial-gradient(600px 300px at 50% -50px,rgba(250,204,21,.12),transparent),var(--bg);color:var(--text);padding-bottom:122px;line-height:1.55}
+body.landing-mode{padding-bottom:20px}
+body.landing-mode .bottomNav,body.landing-mode #topRes,body.landing-mode #headerTimer{display:none}
+
+/* HEADER */
+header{background:rgba(18,26,46,.92);backdrop-filter:blur(10px);padding:14px 16px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:10;border-bottom:1px solid var(--line)}
+header b{color:var(--gold);font-size:19px;letter-spacing:.3px}
+#topRes{font-weight:800;font-size:13px}
+#headerTimer{color:var(--gold);font-weight:800;font-size:12px}
+
+/* LAYOUT */
+.page{display:none;padding:14px;max-width:920px;margin:auto}
+.page.active{display:block}
+.card{background:linear-gradient(180deg,#16203a,#121a2e);padding:18px;border-radius:20px;margin-bottom:14px;border:1px solid var(--line);box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.card h1{font-size:26px;margin:6px 0}
+.card h2{font-size:20px;margin:4px 0}
+.card h3{font-size:16px;margin:4px 0}
+
+/* INPUT */
+input,select{width:100%;padding:13px;margin:6px 0;border-radius:12px;border:1px solid var(--line);background:#0b1220;color:#fff;font-size:15px;outline:none}
+input:focus,select:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(250,204,21,.15)}
+
+/* BUTTONS - nombor / aksi lagi jelas */
+.btn{background:linear-gradient(180deg,#fde047,#facc15);color:#111;border:0;padding:14px;border-radius:13px;font-weight:900;cursor:pointer;width:100%;font-size:15px;box-shadow:0 4px 0 #a16207}
+.btn:active{transform:translateY(2px);box-shadow:0 2px 0 #a16207}
+.btn:disabled{opacity:.6;box-shadow:none}
+.btn2{background:linear-gradient(180deg,#4ade80,#22c55e);color:#06281a;box-shadow:0 4px 0 #14532d}
+.btnD{background:linear-gradient(180deg,#f87171,#ef4444);color:#fff;box-shadow:0 4px 0 #7f1d1d}
+.btnG{background:#24314f;color:#fff;box-shadow:0 4px 0 #0f172a}
+.small{font-size:13px;color:var(--muted)}
+.badge,.notif{display:inline-flex;min-width:20px;height:20px;border-radius:20px;font-size:11px;font-weight:900;align-items:center;justify-content:center;padding:2px 6px}
+.badge{background:var(--gold);color:#000}
+.notif{background:var(--red);color:#fff;display:none}
+.notif.show{display:inline-flex}
+
+/* BOTTOM NAV - macam app game */
+.bottomNav{position:fixed;bottom:0;left:0;right:0;background:#020617;border-top:1px solid var(--line);display:flex;padding:8px 2px 14px;z-index:20}
+.bottomNav button{position:relative;background:0;border:0;color:#94a3b8;padding:6px 0;flex:1;display:flex;flex-direction:column;align-items:center;font-size:22px;gap:2px}
+.bottomNav button span{font-size:9px;font-weight:700;letter-spacing:.2px}
+.bottomNav button.active,.bottomNav button.active span{color:var(--gold)}
+.bottomNav button.active::before{content:"";position:absolute;top:-8px;left:50%;transform:translateX(-50%);width:36px;height:3px;background:var(--gold);border-radius:99px}
+.bottomNav .notif{position:absolute;top:0;right:50%;transform:translateX(22px)}
+
+/* MAP */
+.mapWrap{background:#050a18;border:1px solid var(--line);border-radius:18px;padding:10px;margin:10px 0}
+.map{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}
+.tile{background:#1e293b;border:1px solid rgba(255,255,255,.08);border-radius:9px;aspect-ratio:1;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:16px;transition:.12s}
+.tile:active{transform:scale(.94)}
+.tile.me{background:#14532d;border:2px solid var(--green);box-shadow:0 0 0 2px rgba(34,197,94,.3)}
+.tile.selected{outline:2.5px solid var(--gold);outline-offset:1px;z-index:2}
+.tile.biome-snow{background:#dbeafe}
+.tile.biome-forest{background:#14532d}
+.tile.biome-plains{background:#3f6212}
+.tile.biome-desert{background:#a16207}
+.tile.biome-coast{background:#0e7490}
+.tile.biome-volcano{background:#450a0a}
+.tile.biome-swamp{background:#365314}
+.tile.biome-mountain{background:#475569}
+.submap{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+.subtile{background:#1e293b;border:1px solid var(--line);border-radius:10px;aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;font-size:20px}
+.subtile.selected{outline:2.5px solid var(--gold)}
+.subtile span{font-size:8px;color:#94a3b8}
+.mapControls,.coordRow,.filterRow,.deleteRow{display:flex;gap:8px;margin:10px 0}
+.mapControls button,.filterRow button{flex:1;background:#24314f;color:#fff;border:0;padding:12px;border-radius:12px;font-weight:800}
+.filterRow button.active{background:var(--gold);color:#000}
+.deleteRow button{flex:1;padding:12px;border-radius:12px;border:0;font-weight:900}
+.scaleBox,.travelBox,.infoBox,.reportCard,.orderBook,.priceBox>div,.resBox,.upkeepBox{background:#050a18;border:1px solid var(--line);border-radius:14px;padding:12px;margin:10px 0}
+.infoBox{display:none}
+.infoBox.show{display:block;border-color:var(--gold)}
+.minimap{position:relative;max-width:420px;aspect-ratio:1;background:#0a0f1e;border:1px solid var(--line);border-radius:16px;margin:8px auto;overflow:hidden}
+.minimap canvas{width:100%;height:100%;display:block}
+.viewportBox{position:absolute;border:2.5px solid var(--gold);pointer-events:none;z-index:5;border-radius:4px}
+.minimapMe{position:absolute;width:12px;height:12px;background:var(--green);border:2px solid #fff;border-radius:50%;transform:translate(-50%,-50%);z-index:6;box-shadow:0 0 10px #22c55e}
+.minimapLegend{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;font-size:11px;margin:8px 0}
+.minimapLegend span{display:flex;align-items:center;gap:4px;background:#0d1323;border:1px solid var(--line);padding:4px 8px;border-radius:20px}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+.dot.npc{background:#ef4444}.dot.player{background:#3b82f6}.dot.conq{background:#22c55e}.dot.me{background:#22c55e;border:1px solid #fff}.dot.snow{background:#dbeafe}.dot.forest{background:#14532d}.dot.desert{background:#a16207}.dot.volcano{background:#450a0a}.dot.routeMy{background:#22c55e}.dot.routeNpc{background:#ef4444}
+
+/* REPORTS */
+.reportCard.unread{border-color:var(--gold);background:#141c2f}
+.deleteSmall{background:0;border:0;color:#94a3b8;position:absolute;top:8px;right:10px;font-size:16px}
+.reportCard{position:relative}
+.attackItem{display:flex;justify-content:space-between;background:#050a18;border:1px solid var(--line);border-radius:12px;padding:11px;margin-top:8px;font-size:13px}
+.attackItem.danger{border-color:#ef4444;background:#2a0f0f}
+
+/* TROOPS / BUILDINGS */
+.troopCard,.buildRow{display:flex;gap:12px;border:1px solid var(--line);padding:13px;border-radius:16px;margin-bottom:10px;background:#050a18;align-items:center}
+.troopIcon{font-size:32px;width:54px;height:54px;display:flex;align-items:center;justify-content:center;background:#1e293b;border-radius:12px;flex-shrink:0}
+.troopInfo{flex:1;min-width:0}
+
+/* MARKET */
+.orderRow{display:flex;justify-content:space-between;padding:9px;border-radius:9px;font-size:13px;margin-bottom:4px;cursor:pointer}
+.orderRow.sell{background:rgba(239,68,68,.12)}
+.orderRow.buy{background:rgba(34,197,94,.12)}
+.orderRow.mine{outline:2px solid var(--gold)}
+.priceBox{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;text-align:center}
+.priceBox b{font-size:18px}
+.resGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+.resBox{text-align:center}
+.resBox b{font-size:22px;letter-spacing:.2px}
+.resRate{font-size:11px;color:#22c55e;font-weight:800}
+.resRate.full{color:#ef4444}
+.storageBar{height:8px;background:#24314f;border-radius:20px
