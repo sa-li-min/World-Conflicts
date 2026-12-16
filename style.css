@@ -264,39 +264,32 @@ input::placeholder{color:var(--muted2)}
 .armyRow span{flex:1;font-size:14px;font-weight:600}
 .armyRow input{width:92px;margin:0;text-align:center;padding:11px;font-weight:800}
 
-/* FIX: Button upgrade jangan besar sangat */
-.btn{
-  padding:12px 16px;
-  font-size:14px;
-}
-
-/* Button dalam senarai building - jadikan compact */
+/* FIX V6 - Upgrade button jadi kecik, bukan kuning besar */
 #buildingList .btn{
-  padding:9px 12px;
-  font-size:13px;
-  font-weight:800;
-  background:#1e293b;
-  color:#facc15;
-  border:1px solid #facc15;
-  box-shadow:none;
-  margin-top:6px;
-  width:auto;
-  min-width:170px;
-  display:block;
-  margin-left:auto;
+  background:#1e293b !important;
+  color:#facc15 !important;
+  border:1.5px solid #facc15 !important;
+  box-shadow:none !important;
+  padding:9px 14px !important;
+  font-size:13px !important;
+  font-weight:800 !important;
+  width:auto !important;
+  min-width:0 !important;
+  display:block !important;
+  margin:-4px 0 14px auto !important;
+  border-radius:99px !important;
+  text-transform:none !important;
 }
 
-/* Card building - rapatkan sikit supaya tak panjang */
 #buildingList .buildRow{
-  padding:10px 12px;
-  margin-bottom:6px;
+  padding:12px 14px !important;
+  margin-bottom:6px !important;
+  border-radius:16px 16px 0 0 !important;
+  border-bottom:0 !important;
 }
-#buildingList .buildRow b{font-size:14px}
 
-/* Tajuk Building - betulkan yang terpotong (50, 50) tu */
-#building h2{
-  font-size:18px;
-  flex-wrap:wrap;
-  line-height:1.3;
+#buildingList .btn + .buildRow{
+  margin-top:14px !important;
+}
 }
 #building h2 #villageName{white-space:nowrap}
